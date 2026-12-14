@@ -35,7 +35,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 #cc button,#cc input,#cc select,#cc textarea{font:inherit;color:inherit}
 #cc .hd{background:var(--sky);color:#10223a;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0}
 #cc .hd h1{font:600 24px/1.1 Outfit,Inter,sans-serif;margin:0}
-#cc .hd p{margin:2px 0 12px;font-size:14px;color:#1d3d5c}
+#cc .hd p{margin:0 0 8px;min-height:0;font-size:14px;color:#1d3d5c}
 #cc .tabs{display:flex;gap:4px}
 #cc .tabs button{flex:1;border:0;background:transparent;padding:10px 4px 12px;font-weight:600;font-size:14px;color:#1d3d5c;border-bottom:3px solid transparent;cursor:pointer}
 #cc .tabs button[aria-selected=true]{color:#10223a;border-color:#10223a}
@@ -152,24 +152,24 @@ const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,
 const CATS=['Materials','Fuel','Tools','Permits','Meals','Office','Delivery'];
 let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
 function toast(t,undo,label){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?4500:2200)}
-async function load(){try{D=await API.getData();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='Hi '+D.user.name.split(' ')[0]+' · your card';render()}catch(e){const m=String(e.message||e);
+async function load(){try{D=await API.getData();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='';render()}catch(e){const m=String(e.message||e);
     if(/NEED_CODE:/.test(m))return gate(m.split('NEED_CODE:')[1].trim());
     if(/NO_LINK/.test(m))return gate('');
     $('#ccTabs').hidden=true;$('#ccWho').textContent='Sign in';
     const msg=m.replace(/^.*?(NO_LINK|LOCKED):\s*/,'');$('#ccList').innerHTML=`<div class="empty"><b>${/LOCKED/.test(m)?'Link locked':/NO_LINK/.test(m)?'Use your personal link':'Can\'t load'}</b>${esc(msg)}</div>`}}
-function gate(masked){$('#ccTabs').hidden=true;$('#ccWho').textContent=masked?'Confirm it\'s you':'Sign in';
-  $('#ccList').outerHTML=`<div class="gate" id="ccList"><div class="lock">✓</div><h2>${masked?'Confirm it\'s you':'Sign in'}</h2><p id="ccGMsg">${masked?`We'll email a 6-digit code to <b>${esc(masked)}</b>. You only do this once on this phone.`:'Enter your work email. We\'ll email you a 6-digit code. You only do this once on this phone.'}</p>
-    <div id="ccG1">${masked?'':'<input id="ccEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@company.com" aria-label="Work email">'}<button class="btn pri" id="ccSend">Email me a code</button></div>
-    <div id="ccG2" hidden><input id="ccCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code"><button class="btn pri" id="ccVerify">Continue</button><button class="link" id="ccResend">Send a new code</button></div>
+function gate(masked){$('#ccTabs').hidden=true;$('#ccWho').textContent='';
+  $('#ccList').outerHTML=`<div class="gate" id="ccList"><div class="lock">✓</div><h2>Sign in</h2><p id="ccGMsg">${masked?esc(masked):''}</p>
+    <div id="ccG1">${masked?'':'<input id="ccEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Email" aria-label="Email">'}<button class="btn pri" id="ccSend">Send code</button></div>
+    <div id="ccG2" hidden><input id="ccCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code"><button class="btn pri" id="ccVerify">Continue</button><button class="link" id="ccResend">New code</button></div>
     <div class="err" id="ccGErr"></div></div>`;
   const err=$('#ccGErr');let who='';
   const send=async()=>{err.style.color='';
-    if(!masked){const em=($('#ccEmail')||{}).value;if(em!==undefined)who=em.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(who)){err.textContent='Please enter your work email.';return}}
+    if(!masked){const em=($('#ccEmail')||{}).value;if(em!==undefined)who=em.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(who)){err.textContent='Enter your email';return}}
     err.textContent='Sending…';try{const m=await API.startSignIn(who);$('#ccG1').hidden=true;$('#ccG2').hidden=false;
-      err.textContent=masked||m?'Code sent. Check your email.':'If that email is on our list, a code is on its way. Check your email.';err.style.color='var(--ok)';$('#ccCode').focus()}catch(x){err.textContent=x.message||String(x)}};
+      err.textContent='Code sent to your email';err.style.color='var(--ok)';$('#ccCode').focus()}catch(x){err.textContent=x.message||String(x)}};
   $('#ccSend').onclick=send;$('#ccResend').onclick=send;const em=$('#ccEmail');if(em)em.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
-  const go=async()=>{err.style.color='';const v=$('#ccCode').value.replace(/\D/g,'');if(v.length!==6){err.textContent='Enter the 6 digits from the email.';return}err.textContent='Checking…';
-    try{await API.verify(v,who);const L=$('#ccList');L.outerHTML='<div class="list" id="ccList"><div class="load">Loading your charges…</div></div>';bindList();toast('You\'re signed in');load()}catch(x){err.textContent=x.message||String(x)}};
+  const go=async()=>{err.style.color='';const v=$('#ccCode').value.replace(/\D/g,'');if(v.length!==6){err.textContent='Enter the 6-digit code';return}err.textContent='Checking…';
+    try{await API.verify(v,who);const L=$('#ccList');L.outerHTML='<div class="list" id="ccList"><div class="load">Loading your charges…</div></div>';bindList();load()}catch(x){err.textContent=x.message||String(x)}};
   $('#ccVerify').onclick=go;$('#ccCode').addEventListener('input',e=>{if(e.target.value.replace(/\D/g,'').length===6)go()})}
 const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;let instEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;try{if(D.user&&D.user.name&&!document.querySelector('#ccList.gate'))render()}catch(x){}});
@@ -196,16 +196,16 @@ function help(){const G=window.CC_GUIDE||{};const media=G.type==='video'?`<div c
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on');wireVideo()}
 
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
-function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.project?`<span class="tag todo">${esc(c.project)}</span>`:'';
-  const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))} · card ••${esc(c.card)}</span>${st}${c.receiptUrl?' <span class="tag r">Receipt ✓</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
-  return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr" data-id="${esc(c.id)}"><div class="bg ok">✓ ${tab==='main'?'Mine':'Confirm'}</div><div class="bg no">${tab==='main'?'Not mine':'Not mine'} ✕</div>${btn}</div>`}
+function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':'';
+  const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
+  return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr" data-id="${esc(c.id)}"><div class="bg ok">✓</div><div class="bg no">✕</div>${btn}</div>`}
 function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
   t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=true;
   for(const b of t)b.setAttribute('aria-selected',b.dataset.t===tab);
   const L=tab==='todo'?todo():tab==='main'?D.shared.filter(c=>!skipped.has(c.id)):done();
-  const msg={todo:['All done','No charges waiting for you. Nice work.'],main:['Nothing to claim','Every main card charge has been claimed.'],done:['Nothing yet','Charges you confirm show here.']}[tab];
-  const hint=L.length&&tab!=='done'?`<div class="hint"><span><b>→ Swipe right</b> ${tab==='main'?'if it\'s yours':'to confirm'}</span><span><i>← Swipe left</i> not mine</span></div><div class="hint" style="justify-content:center;margin-top:-4px"><span>Hold a charge to pick its project</span></div>`:'';
-  const tip=tipStore()?'':STANDALONE?`<div class="tip" id="ccTip"><b>Welcome!</b> Swipe right to confirm, left for not mine, hold to pick a project.<div class="row2"><button type="button" data-tip="close">Got it</button></div></div>`:`<div class="tip" id="ccTip"><b>Add this app to your home screen</b>${instEvt?'<div class="row2" style="margin:8px 0 4px"><button class="pri" type="button" data-tip="install">Install the app</button></div>':`<ol>${homeSteps()}</ol>`}<div class="row2"><button type="button" data-tip="close">Got it</button></div></div>`;
+  const msg={todo:['All done',''],main:['',''],done:['Nothing yet','']}[tab];
+  const hint='';
+  const tip=!STANDALONE&&instEvt?'<div class="tip" id="ccTip"><div class="row2"><button class="pri" type="button" data-tip="install">Install app</button></div></div>':'';
   $('#ccList').innerHTML=tip+hint+(L.length?L.map(card).join(''):`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`)}
 $('#ccTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;render();$('#ccList').scrollTop=0});
 function bindList(){const el=$('#ccList');
@@ -223,41 +223,40 @@ function swEnd(e){clearTimeout(sw.t);if(!sw.row||e.pointerId!==sw.id)return;cons
 el.addEventListener('pointerup',swEnd);el.addEventListener('pointercancel',swEnd)}
 bindList();
 function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shared.some(x=>x.id===id);
-  $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))} · ${shared?'main card':'card ••'+esc(c.card)}</div>
+  $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
-    <div class="lbl" style="margin-top:14px">${shared?'Pick the project to claim this charge':'Pick the project'}</div>
-    <div class="own"><input type="text" id="ccOwn" placeholder="Not on the list? Type the project" autocomplete="off"><button class="btn pri" type="button" id="ccOwnGo">Use</button></div><div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
+    <div class="lbl" style="margin-top:14px">Project</div>
+    <div class="own"><input type="text" id="ccOwn" placeholder="Other project" autocomplete="off"><button class="btn pri" type="button" id="ccOwnGo">OK</button></div><div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
     <div class="err" id="ccErr"></div><button class="btn" type="button" id="ccClose" style="width:100%;margin-top:8px">Cancel</button>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===id),f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
-  busy=true;$('#ccErr').textContent='Saving…';
-  try{await API.save(id,{...f,answer:shared?'Confirm':''});close();busy=false;await load();
-    if(shared)toast('Claimed: '+project);else toast(project+' set',async()=>{try{await API.save(id,{...f,answer:'Confirm'});await load();toast('Confirmed: '+project)}catch(x){toast(x.message||String(x))}},'Confirm')}
+  busy=true;$('#ccErr').textContent='';
+  try{await API.save(id,{...f,answer:'Confirm'});close();busy=false;await load();
+    toast('Confirmed',async()=>{try{await API.save(id,{...f,answer:''});await load()}catch(x){toast(x.message||String(x))}})}
   catch(x){busy=false;$('#ccErr').textContent=x.message||String(x)}}
 function collapse(row){row.style.height=row.offsetHeight+'px';requestAnimationFrame(()=>row.classList.add('gone'))}
 async function quick(id,answer,row){const c=find(id),shared=D.shared.some(x=>x.id===id);
-  if(shared&&answer==='Not mine'){collapse(row);skipped.add(id);setTimeout(render,220);toast('Hidden from your list',()=>{skipped.delete(id);render()});return}
-  if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccProj').insertAdjacentHTML('afterend','<div class="err" style="margin-top:6px">Choose a project, then tap '+(shared?'This is mine':'Confirm')+'.</div>');$('#ccProj').focus()},180);return}
+  if(shared&&answer==='Not mine'){collapse(row);skipped.add(id);setTimeout(render,220);toast('Hidden',()=>{skipped.delete(id);render()});return}
+  if(answer==='Confirm'&&!c.project&&c.suggest)c.project=c.suggest;
+  if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccProj').insertAdjacentHTML('afterend','<div class="err" style="margin-top:6px">Pick a project</div>');$('#ccProj').focus()},180);return}
   collapse(row);busy=true;const f={project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill};
   try{await API.save(id,{...f,answer});busy=false;
     const undo=shared?null:async()=>{try{await API.save(id,{...f,answer:''});await load();toast('Undone')}catch(x){toast(x.message||String(x))}};
-    toast(answer==='Confirm'?(shared?'Claimed: '+c.project:'Confirmed: '+c.project):'Marked not mine',undo);await load()}
+    toast(answer==='Confirm'?'Confirmed':'Not mine',undo);await load()}
   catch(x){busy=false;toast(x.message||String(x));await load()}}
 function find(id){return D.mine.find(c=>c.id===id)||D.shared.find(c=>c.id===id)}
 function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===id);
   $('#ccPane').innerHTML=`<div class="grab"></div>
-    <div class="s" style="color:var(--mute);font-size:14px">${esc(day(c.date))} · card ••${esc(c.card)}${shared?' · main card':''}</div>
-    <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div style="font-size:13px;color:var(--mute)">${esc(c.merchant)}</div>
-    <label class="lbl" for="ccProj">Project / company</label><input type="text" id="ccProj" list="ccPL" value="${esc(c.project)}" placeholder="Pick or type a project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
-    <label class="lbl" for="ccCat">Category (optional)</label><input type="text" id="ccCat" value="${esc(c.category)}" placeholder="e.g. lumber">
-    <div class="chips" id="ccChips">${CATS.map(k=>`<button type="button"${k===c.category?' class="on"':''}>${k}</button>`).join('')}</div>
-    <label class="lbl" for="ccNote">Notes (optional)</label><textarea id="ccNote" placeholder="What was it for?">${esc(c.notes)}</textarea>
-    <div class="row"><div><div style="font-weight:600">Paid a vendor's bill</div><div style="font-size:13px;color:var(--mute)">Turn on if this paid an invoice</div></div><label class="sw"><input type="checkbox" id="ccBill"${c.paysBill?' checked':''} aria-label="Paid a vendor's bill"><span></span></label></div>
+    <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
+    <label class="lbl" for="ccProj">Project</label><input type="text" id="ccProj" list="ccPL" value="${esc(c.project||c.suggest||'')}" placeholder="Project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+    <input type="hidden" id="ccCat" value="${esc(c.category)}">
+    <label class="lbl" for="ccNote">Note</label><input type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Optional">
+    <div class="row"><div style="font-weight:600">Paid a bill</div><label class="sw"><input type="checkbox" id="ccBill"${c.paysBill?' checked':''} aria-label="Paid a bill"><span></span></label></div>
     <div class="rc" id="ccRc">${rcInner(c)}</div>
     <div class="err" id="ccErr"></div>
     <div class="acts">${shared?'<button class="btn" id="ccClose">Not mine</button><button class="btn pri" id="ccYes">This is mine</button>':'<button class="btn" id="ccNo">Not mine</button><button class="btn pri" id="ccYes">Confirm</button>'}</div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
-function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading receipt…</b><br><span style="color:var(--mute)">You can keep going, it finishes on its own</span></div>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><b>Receipt attached</b><br><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b><br><span style="color:var(--mute)">Take a photo or pick a PDF</span></div><button class="btn cam" type="button" id="ccSnap">Add receipt</button>`}
+function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">Add</button>`}
 function close(){$('#ccSheet').classList.remove('on');cur=null;const v=$('#ccPane .vid');if(v){v.pause();v.remove()}hush()}
 $('#ccSheet').addEventListener('click',e=>{if(e.target.id==='ccSheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
@@ -270,8 +269,8 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccClose'){close();return}
   if(b.id==='ccYes'||b.id==='ccNo')await save(b.id==='ccYes'?'Confirm':'Not mine')});
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
-  if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Please choose a project first.';$('#ccProj').focus();return}
-  busy=true;$('#ccErr').textContent='Saving…';try{await API.save(cur.id,f);close();toast(answer==='Confirm'?'Confirmed':'Marked not mine');await load()}catch(e){$('#ccErr').textContent=e.message||String(e)}finally{busy=false}}
+  if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
+  busy=true;$('#ccErr').textContent='';try{await API.save(cur.id,f);close();toast(answer==='Confirm'?'Confirmed':'Not mine');await load()}catch(e){$('#ccErr').textContent=e.message||String(e)}finally{busy=false}}
 $('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur)return;
   const id=cur.id,err=$('#ccErr');err.textContent='';
   try{let blob=file,thumb='';if(file.type.startsWith('image/')){const r=await shrink(file);blob=r.blob;thumb=r.thumb}
@@ -282,7 +281,7 @@ const pend={};
 function setRc(id,url,thumb){const c=find(id);if(c){c.receiptUrl=url;c.thumb=thumb}if(cur&&cur.id===id){cur.receiptUrl=url;cur.thumb=thumb;$('#ccRc').innerHTML=rcInner(cur)}render()}
 function sendRc(id,name,mime,b64,thumb){pend[id]={thumb};setRc(id,'pending',thumb);
   API.upload(id,name,mime,b64,thumb).then(url=>{delete pend[id];setRc(id,url,thumb);toast('Receipt saved')})
-    .catch(x=>{delete pend[id];setRc(id,'',thumb);toast('Receipt didn\'t upload. '+(x.message||''),()=>sendRc(id,name,mime,b64,thumb),'Retry')})}
+    .catch(x=>{delete pend[id];setRc(id,'',thumb);toast('Upload failed',()=>sendRc(id,name,mime,b64,thumb),'Retry')})}
 async function viewRc(c){const v=$('#ccViewer');v.innerHTML='<div class="vload">Loading receipt…</div><button type="button" class="vx" aria-label="Close">✕</button>';v.classList.add('on');
   try{const r=await API.receipt(c.id);if(!v.classList.contains('on'))return;
     if(/pdf/.test(r.mime)){const bin=atob(r.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));v.classList.remove('on');window.open(url,'_blank');return}
