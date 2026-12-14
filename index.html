@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card charges</title>
+<meta name="theme-color" content="#4fb3e8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Card charges">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#4fb3e8;overscroll-behavior:none}</style></head>
+<body>
+<script>
+var CC_GUIDE={type:'video',src:'https://drive.google.com/uc?export=download&id=1MtN3n9CQx1SPliz_oOF_rYJE5r6RxG41'};
+function ccStore(n,v){try{if(v===undefined)return localStorage.getItem(n)||'';if(v===null)localStorage.removeItem(n);else localStorage.setItem(n,v)}catch(e){return ''}}
+var CC_KEY=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9_-]/g,'');
+if(CC_KEY){ccStore('cc_k',CC_KEY);history.replaceState(null,'',location.pathname)}else CC_KEY=ccStore('cc_k');
+function ccAuth(){return {k:CC_KEY,s:ccStore('cc_s')}}
+function ccRun(fn){var a=[].slice.call(arguments,1),body=JSON.stringify({fn:fn,args:a});
+  function go(){return fetch('https://script.google.com/macros/s/AKfycbwZXtEUQfe4nomOAmNb8EzQbTIHRy7jYeH45kxrUtKzWuUBFklS9HqyNdE1Q3z6oFZ9/exec',{method:'POST',body:body})}
+  return go().catch(function(){return new Promise(function(r){setTimeout(r,800)}).then(go)})
+    .then(function(r){if(!r.ok)throw new Error('Could not reach the server. Check your connection and try again.');return r.json()},function(){throw new Error('No connection. Check your internet and try again.')})
+    .then(function(j){if(!j.ok)throw new Error(j.error);return j.data})}
+var API={getData:function(){return ccRun('getData',ccAuth())},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},
+  startSignIn:function(w){return ccRun('startSignIn',w||CC_KEY)},verify:function(code,w){return ccRun('verifySignIn',w||CC_KEY,code).then(function(t){ccStore('cc_s',t);return true})}};
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+</script>
+<style>
+#cc{--bg:#f4f7fa;--card:#fff;--ink:#10223a;--mute:#5a6b80;--line:#dde6ef;--sky:#4fb3e8;--skyd:#2f8fc4;--org:#ff7a1a;--ok:#1f8a5b;--bad:#c2410c;
+  font:16px/1.45 Inter,-apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg);height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#cc *{box-sizing:border-box;min-width:0}
+#cc [hidden]{display:none!important}
+#cc button,#cc input,#cc select,#cc textarea{font:inherit;color:inherit}
+#cc .hd{background:var(--sky);color:#10223a;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0}
+#cc .hd h1{font:600 24px/1.1 Outfit,Inter,sans-serif;margin:0}
+#cc .hd p{margin:2px 0 12px;font-size:14px;color:#1d3d5c}
+#cc .tabs{display:flex;gap:4px}
+#cc .tabs button{flex:1;border:0;background:transparent;padding:10px 4px 12px;font-weight:600;font-size:14px;color:#1d3d5c;border-bottom:3px solid transparent;cursor:pointer}
+#cc .tabs button[aria-selected=true]{color:#10223a;border-color:#10223a}
+#cc .tabs b{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:#10223a;color:#fff;font-size:12px;line-height:20px}
+#cc .list{flex:1;overflow-y:auto;padding:14px 14px 90px;-webkit-overflow-scrolling:touch}
+#cc .ch{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:0;width:100%;text-align:left;cursor:pointer}
+#cc .ch:active{transform:scale(.99)}
+#cc .ch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#cc .swr.hold .ch{transform:scale(.97);box-shadow:0 0 0 2px var(--skyd)}
+#cc .plist{display:grid;gap:8px;margin-top:14px}
+#cc .plist button{min-height:54px;border:1px solid var(--line);background:#fff;border-radius:14px;font-weight:600;font-size:16px;text-align:left;padding:0 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+#cc .plist button.on{border-color:var(--ink);background:#10223a;color:#fff}
+#cc .ch .ic{flex:none;width:42px;height:42px;border-radius:12px;background:#e6f3fb;display:grid;place-items:center;font:600 16px Outfit,sans-serif;color:var(--skyd)}
+#cc .ch .mid{flex:1}
+#cc .ch .m{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc .ch .s{display:block;font-size:13px;color:var(--mute)}
+#cc .ch .amt{font:600 17px Outfit,sans-serif;white-space:nowrap;text-align:right}
+#cc .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;margin-top:3px}
+#cc .tag.ok{background:#d3f3e3;color:#11603f}#cc .tag.no{background:#ffd9d9;color:#8a1010}#cc .tag.r{background:#e6f3fb;color:#0d4f75}#cc .tag.todo{background:#ffe3cc;color:#8a3b00}
+#cc .empty{text-align:center;color:var(--mute);padding:48px 20px}
+#cc .empty b{display:block;font:600 20px Outfit,sans-serif;color:var(--ink);margin-bottom:6px}
+#cc .ft{text-align:center;font-size:12px;color:var(--mute);padding:6px 0 0}
+#cc .sheet{position:absolute;inset:0;background:rgba(16,34,58,.45);display:none;align-items:flex-end;z-index:5}
+#cc .sheet.on{display:flex}
+#cc .pane{background:var(--card);width:100%;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:ccup .22s ease-out}
+@keyframes ccup{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+#cc .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+#cc .big{font:600 34px/1 Outfit,sans-serif;margin:4px 0}
+#cc .lbl{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 6px}
+#cc select,#cc input[type=text],#cc textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-size:16px}
+#cc textarea{min-height:70px;resize:vertical}
+#cc .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#cc .chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer}
+#cc .chips button.on{background:#10223a;color:#fff;border-color:#10223a}
+#cc .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+#cc .sw{position:relative;width:52px;height:32px;flex:none}
+#cc .sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+#cc .sw span{position:absolute;inset:0;border-radius:99px;background:#cfd8e2;transition:background .15s}
+#cc .sw span::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+#cc .sw input:checked+span{background:var(--ok)}#cc .sw input:checked+span::after{transform:translateX(20px)}
+#cc .rc{display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px 14px;border:1px dashed #9fb2c8;border-radius:12px}
+#cc .rc img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+#cc .rc .t{flex:1;font-size:14px}
+#cc .btn{min-height:50px;border-radius:14px;border:1px solid var(--line);background:#fff;font-weight:600;padding:0 16px;cursor:pointer}
+#cc .btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+#cc .btn.cam{background:#e6f3fb;border-color:#e6f3fb;color:#0d4f75}
+#cc .acts{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px}
+#cc .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1em}
+#cc .toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#10223a;color:#fff;border-radius:99px;padding:8px 14px 8px 18px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;white-space:nowrap;display:flex;align-items:center}
+#cc .toast.on{opacity:1;pointer-events:auto}
+#cc .swr{position:relative;margin-bottom:10px;border-radius:14px;overflow:hidden;background:var(--line)}
+#cc .swr .ch{margin:0;position:relative;z-index:1;touch-action:pan-y;transition:transform .2s ease}
+#cc .swr.drag .ch{transition:none}
+#cc .swr .bg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;color:#fff;font-size:15px;opacity:0}
+#cc .swr .bg.ok{background:var(--ok);justify-content:flex-start}#cc .swr .bg.no{background:var(--bad);justify-content:flex-end}
+#cc .swr.r .bg.ok,#cc .swr.l .bg.no{opacity:1}
+#cc .swr.gone{transition:height .2s ease,margin .2s ease,opacity .2s;height:0!important;margin:0;opacity:0}
+#cc .hint{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);background:#fff;border:1px dashed #9fb2c8;border-radius:12px;padding:8px 12px;margin-bottom:10px}
+#cc .hint b{color:var(--ok)}#cc .hint i{font-style:normal;font-weight:700;color:var(--bad)}
+#cc .toast button{background:none;border:0;color:#7fd0ff;font-weight:700;margin-left:12px;padding:4px;cursor:pointer}
+#cc .gate{flex:1;overflow-y:auto;padding:28px 22px;text-align:center}
+#cc .gate .lock{width:64px;height:64px;border-radius:20px;background:#e6f3fb;display:grid;place-items:center;margin:8px auto 16px;font:600 28px Outfit,sans-serif;color:var(--skyd)}
+#cc .gate h2{font:600 22px/1.2 Outfit,Inter,sans-serif;margin:0 0 8px}
+#cc .gate p{color:var(--mute);margin:0 0 18px}
+#cc .gate input{width:100%;min-height:56px;border:1px solid var(--line);border-radius:14px;text-align:center;font:600 28px/1 Outfit,monospace;letter-spacing:.35em;background:#fff;margin-bottom:12px}
+#cc .gate .btn{width:100%;margin-bottom:10px}
+#cc .gate #ccEmail{font:500 18px/1 Inter,sans-serif;letter-spacing:0;text-align:left;padding:0 16px}
+#cc .gate .link{background:none;border:0;color:var(--skyd);font-weight:600;padding:10px;cursor:pointer}
+#cc .hd{position:relative}
+#cc .help{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));border:0;background:#10223a;color:#fff;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center}
+#cc .tip{background:#fff;border:1px solid var(--line);border-left:4px solid var(--org);border-radius:14px;padding:14px;margin-bottom:12px}
+#cc .tip b{display:block;font:600 16px Outfit,Inter,sans-serif;margin-bottom:4px}
+#cc .tip ol{margin:6px 0 10px;padding-left:20px;font-size:14px;color:var(--mute)}
+#cc .tip .row2{display:flex;gap:8px;flex-wrap:wrap}
+#cc .tip button{min-height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;padding:0 14px;cursor:pointer}
+#cc .tip button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+#cc .vid{width:100%;aspect-ratio:390/914;max-height:62vh;border:0;border-radius:14px;background:#10223a;display:block;margin-top:10px}
+#cc .vwrap{position:relative;margin-top:10px}
+#cc .vwrap .vid{margin-top:0}
+#cc .vplay{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;border:0;border-radius:14px;background:rgba(16,34,58,.55);color:#fff;font:600 17px Outfit,Inter,sans-serif;cursor:pointer}
+#cc .vplay span{width:68px;height:68px;border-radius:50%;background:var(--org);display:grid;place-items:center;font-size:26px;color:#10223a}
+#cc .vbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--mute)}
+#cc .vbar button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-weight:600;cursor:pointer}
+#cc .load{display:grid;place-items:center;flex:1;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){#cc *{animation:none!important;transition:none!important}}
+</style>
+<div id="cc">
+  <div class="hd"><button class="help" id="ccHelp" type="button" aria-label="How it works">▶ How it works</button><h1>Card charges</h1><p id="ccWho">Loading…</p>
+    <div class="tabs" role="tablist" id="ccTabs"><button role="tab" data-t="todo" aria-selected="true">To do</button><button role="tab" data-t="main" aria-selected="false">Main card</button><button role="tab" data-t="done" aria-selected="false">Done</button></div></div>
+  <div class="list" id="ccList"><div class="load">Loading your charges…</div></div>
+  <div class="sheet" id="ccSheet" role="dialog" aria-modal="true" aria-label="Charge details"><div class="pane" id="ccPane"></div></div>
+  <div class="toast" id="ccToast"></div>
+  <input type="file" id="ccFile" accept="image/*,application/pdf" hidden>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nice=d=>{const w=String(d||'').replace(/[#*].*$/,'').replace(/\b\d{3,}\b.*$/,'').trim().toLowerCase().split(/\s+/).slice(0,3).join(' ');return w.replace(/\b\w/g,c=>c.toUpperCase())||String(d)};
+const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
+const CATS=['Materials','Fuel','Tools','Permits','Meals','Office','Delivery'];
+let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
+function toast(t,undo,label){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?4500:2200)}
+async function load(){try{D=await API.getData();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='Hi '+D.user.name.split(' ')[0]+' · '+(D.user.mainCard?'your card and the main card':'your card');render()}catch(e){const m=String(e.message||e);
+    if(/NEED_CODE:/.test(m))return gate(m.split('NEED_CODE:')[1].trim());
+    if(/NO_LINK/.test(m))return gate('');
+    $('#ccTabs').hidden=true;$('#ccWho').textContent='Sign in';
+    const msg=m.replace(/^.*?(NO_LINK|LOCKED):\s*/,'');$('#ccList').innerHTML=`<div class="empty"><b>${/LOCKED/.test(m)?'Link locked':/NO_LINK/.test(m)?'Use your personal link':'Can\'t load'}</b>${esc(msg)}</div>`}}
+function gate(masked){$('#ccTabs').hidden=true;$('#ccWho').textContent=masked?'Confirm it\'s you':'Sign in';
+  $('#ccList').outerHTML=`<div class="gate" id="ccList"><div class="lock">✓</div><h2>${masked?'Confirm it\'s you':'Sign in'}</h2><p id="ccGMsg">${masked?`We'll email a 6-digit code to <b>${esc(masked)}</b>. You only do this once on this phone.`:'Enter your work email. We\'ll email you a 6-digit code. You only do this once on this phone.'}</p>
+    <div id="ccG1">${masked?'':'<input id="ccEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@company.com" aria-label="Work email">'}<button class="btn pri" id="ccSend">Email me a code</button></div>
+    <div id="ccG2" hidden><input id="ccCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code"><button class="btn pri" id="ccVerify">Continue</button><button class="link" id="ccResend">Send a new code</button></div>
+    <div class="err" id="ccGErr"></div></div>`;
+  const err=$('#ccGErr');let who='';
+  const send=async()=>{err.style.color='';
+    if(!masked){const em=($('#ccEmail')||{}).value;if(em!==undefined)who=em.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(who)){err.textContent='Please enter your work email.';return}}
+    err.textContent='Sending…';try{const m=await API.startSignIn(who);$('#ccG1').hidden=true;$('#ccG2').hidden=false;
+      err.textContent=masked||m?'Code sent. Check your email.':'If that email is on our list, a code is on its way. Check your email.';err.style.color='var(--ok)';$('#ccCode').focus()}catch(x){err.textContent=x.message||String(x)}};
+  $('#ccSend').onclick=send;$('#ccResend').onclick=send;const em=$('#ccEmail');if(em)em.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+  const go=async()=>{err.style.color='';const v=$('#ccCode').value.replace(/\D/g,'');if(v.length!==6){err.textContent='Enter the 6 digits from the email.';return}err.textContent='Checking…';
+    try{await API.verify(v,who);const L=$('#ccList');L.outerHTML='<div class="list" id="ccList"><div class="load">Loading your charges…</div></div>';bindList();toast('You\'re signed in');load()}catch(x){err.textContent=x.message||String(x)}};
+  $('#ccVerify').onclick=go;$('#ccCode').addEventListener('input',e=>{if(e.target.value.replace(/\D/g,'').length===6)go()})}
+const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;let instEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;try{if(D.user&&D.user.name&&!document.querySelector('#ccList.gate'))render()}catch(x){}});
+const OS=/iphone|ipad|ipod/i.test(navigator.userAgent)?'ios':/android/i.test(navigator.userAgent)?'android':'other';
+function homeSteps(){return OS==='ios'?'<li>Open this page in <b>Safari</b></li><li>Tap the <b>Share</b> button (square with an arrow)</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li>':OS==='android'?'<li>Open this page in <b>Chrome</b></li><li>Tap the <b>⋮</b> menu at the top right</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>)</li>':'<li>On your phone, open the link from your email</li><li>iPhone: Safari → Share → <b>Add to Home Screen</b></li><li>Android: Chrome → ⋮ → <b>Add to Home screen</b></li>'}
+function tipStore(v){try{if(v)localStorage.setItem('cc_tip','1');return localStorage.getItem('cc_tip')==='1'}catch(e){return false}}
+const NARR=[[0.3,'Here are your card charges for the week.'],[3.0,'To confirm a charge, just swipe it to the right.'],[7.0,"If a charge isn't yours, swipe it to the left."],[10.9,'Hold a charge for a second to pick its project.'],[15.2,'Then tap Confirm.'],[17.8,'Tap a charge to add a category, a note, or a receipt.'],[24.2,"Snap a photo of the receipt, and it's saved for you."],[30.1,'On the main card tab, claim the charges you made.'],[36.3,"Done shows everything you've confirmed."],[39.8,"That's it. Swipe, hold, and snap."]];
+const SS=window.speechSynthesis||null;let voiceOn=true,nIdx=-1,vox=null;
+function pickVoice(){if(!SS)return null;const v=SS.getVoices().filter(x=>/^en(-|_)?/i.test(x.lang));return v.find(x=>/samantha|aria|jenny|google us english|zira|karen|moira/i.test(x.name))||v.find(x=>/en-us/i.test(x.lang))||v[0]||null}
+function say(t){if(!SS||!voiceOn)return;try{SS.cancel();const u=new SpeechSynthesisUtterance(t);vox=vox||pickVoice();if(vox)u.voice=vox;u.lang=vox?vox.lang:'en-US';u.rate=1.05;SS.speak(u)}catch(e){}}
+function hush(){try{SS&&SS.cancel()}catch(e){}}
+function wireVideo(){const v=$('#ccVid');if(!v)return;const pb=$('#ccVplay'),vt=$('#ccVoice');nIdx=-1;
+  if(!SS&&vt)vt.hidden=true;
+  pb.onclick=()=>{if(SS){try{SS.cancel();SS.speak(new SpeechSynthesisUtterance(' '))}catch(e){}}pb.hidden=true;v.currentTime=0;nIdx=-1;v.play().catch(()=>{pb.hidden=false})};
+  v.addEventListener('timeupdate',()=>{const t=v.currentTime;let i=-1;for(let k=0;k<NARR.length;k++)if(NARR[k][0]<=t)i=k;if(i!==nIdx){const fwd=i===nIdx+1;nIdx=i;if(i>=0&&fwd&&!v.paused)say(NARR[i][1])}});
+  v.addEventListener('seeking',()=>{hush();nIdx=-1});v.addEventListener('pause',hush);v.addEventListener('ended',()=>{hush();pb.hidden=false;pb.querySelector('b').textContent='Watch again'});
+  if(vt)vt.onclick=()=>{voiceOn=!voiceOn;vt.textContent=voiceOn?'🔊 Voice on':'🔇 Voice off';if(!voiceOn)hush()};
+  if(SS&&SS.onvoiceschanged!==undefined)SS.onvoiceschanged=()=>{vox=pickVoice()}}
+function help(){const G=window.CC_GUIDE||{};const media=G.type==='video'?`<div class="vwrap"><video class="vid" id="ccVid" src="${esc(G.src)}" controls playsinline preload="metadata"></video><button class="vplay" id="ccVplay" type="button"><span>▶</span><b>Play with voice</b></button></div><div class="vbar"><span>About 40 seconds</span><button type="button" id="ccVoice">🔊 Voice on</button></div>`:G.src?`<iframe class="vid" src="${esc(G.src)}" allow="autoplay" allowfullscreen title="How the app works"></iframe>`:'';
+  $('#ccPane').innerHTML=`<div class="grab"></div><b style="font:600 20px Outfit,Inter,sans-serif">How it works</b>${media}
+    <ul style="margin:12px 0 0;padding-left:20px;color:var(--mute);font-size:14px"><li><b>Swipe right</b> to confirm, <b>left</b> if it's not yours</li><li><b>Hold</b> a charge to pick its project</li><li><b>Tap</b> a charge to add a note or a receipt photo</li><li><b>Main card</b>: claim the charges you made</li></ul>
+    <div class="tip" style="margin-top:14px"><b>Add it to your home screen</b><ol>${homeSteps()}</ol></div>
+    <button class="btn" type="button" id="ccClose" style="width:100%">Close</button>`;
+  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on');wireVideo()}
+$('#ccHelp').addEventListener('click',help);
+const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
+function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.project?`<span class="tag todo">${esc(c.project)}</span>`:'';
+  const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))} · card ••${esc(c.card)}</span>${st}${c.receiptUrl?' <span class="tag r">Receipt ✓</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
+  return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr" data-id="${esc(c.id)}"><div class="bg ok">✓ ${tab==='main'?'Mine':'Confirm'}</div><div class="bg no">${tab==='main'?'Not mine':'Not mine'} ✕</div>${btn}</div>`}
+function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
+  t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=!D.user.mainCard;
+  for(const b of t)b.setAttribute('aria-selected',b.dataset.t===tab);
+  const L=tab==='todo'?todo():tab==='main'?D.shared.filter(c=>!skipped.has(c.id)):done();
+  const msg={todo:['All done','No charges waiting for you. Nice work.'],main:['Nothing to claim','Every main card charge has been claimed.'],done:['Nothing yet','Charges you confirm show here.']}[tab];
+  const hint=L.length&&tab!=='done'?`<div class="hint"><span><b>→ Swipe right</b> ${tab==='main'?'if it\'s yours':'to confirm'}</span><span><i>← Swipe left</i> not mine</span></div><div class="hint" style="justify-content:center;margin-top:-4px"><span>Hold a charge to pick its project</span></div>`:'';
+  const tip=tipStore()?'':STANDALONE?`<div class="tip" id="ccTip"><b>Welcome!</b> Swipe right to confirm, left for not mine, hold to pick a project.<div class="row2"><button class="pri" type="button" data-tip="video">▶ Watch the 40-second guide</button><button type="button" data-tip="close">Got it</button></div></div>`:`<div class="tip" id="ccTip"><b>Add this app to your home screen</b>${instEvt?'<div class="row2" style="margin:8px 0 4px"><button class="pri" type="button" data-tip="install">Install the app</button></div>':`<ol>${homeSteps()}</ol>`}<div class="row2"><button class="pri" type="button" data-tip="video">▶ Watch the 40-second guide</button><button type="button" data-tip="close">Got it</button></div></div>`;
+  $('#ccList').innerHTML=tip+hint+(L.length?L.map(card).join(''):`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`)+'<div class="ft">Built by Chaim Breuer</div>'}
+$('#ccTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;render();$('#ccList').scrollTop=0});
+function bindList(){const el=$('#ccList');
+el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){tipStore(true);instEvt=null;render()}});return}tipStore(true);if(tb.dataset.tip==='video')help();render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
+/* swipe: right = confirm / mine, left = not mine */
+el.addEventListener('pointerdown',e=>{const row=e.target.closest('.swr');if(!row||busy||e.button>0)return;Object.assign(sw,{row,x:e.clientX,y:e.clientY,dx:0,mode:'',id:e.pointerId,w:row.offsetWidth});clearTimeout(sw.t);sw.t=setTimeout(()=>{if(sw.row!==row||sw.mode)return;sw.row=null;row.classList.add('hold');sw.justSwiped=true;setTimeout(()=>{sw.justSwiped=false;row.classList.remove('hold')},400);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}picker(row.dataset.id)},500)});
+el.addEventListener('contextmenu',e=>{if(e.target.closest('.swr'))e.preventDefault()});
+el.addEventListener('pointermove',e=>{if(!sw.row||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+  if(!sw.mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;clearTimeout(sw.t);sw.mode=Math.abs(dx)>Math.abs(dy)?'x':'y';if(sw.mode==='x'){sw.row.classList.add('drag');try{sw.row.setPointerCapture(e.pointerId)}catch(_){}}}
+  if(sw.mode!=='x')return;e.preventDefault();sw.dx=dx;sw.row.querySelector('.ch').style.transform=`translateX(${dx}px)`;sw.row.classList.toggle('r',dx>0);sw.row.classList.toggle('l',dx<0)});
+function swEnd(e){clearTimeout(sw.t);if(!sw.row||e.pointerId!==sw.id)return;const row=sw.row,dx=sw.dx,ch=row.querySelector('.ch');row.classList.remove('drag');sw.row=null;
+  if(sw.mode!=='x')return;sw.justSwiped=true;setTimeout(()=>sw.justSwiped=false,350);
+  if(Math.abs(dx)<sw.w*0.33){ch.style.transform='';row.classList.remove('r','l');return}
+  ch.style.transform=`translateX(${dx>0?sw.w:-sw.w}px)`;quick(row.dataset.id,dx>0?'Confirm':'Not mine',row)}
+el.addEventListener('pointerup',swEnd);el.addEventListener('pointercancel',swEnd)}
+bindList();
+function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shared.some(x=>x.id===id);
+  $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))} · ${shared?'main card':'card ••'+esc(c.card)}</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
+    <div class="lbl" style="margin-top:14px">${shared?'Pick the project to claim this charge':'Pick the project'}</div>
+    <div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
+    <div class="err" id="ccErr"></div><button class="btn" type="button" id="ccClose" style="width:100%;margin-top:8px">Cancel</button>`;
+  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
+async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===id),f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
+  busy=true;$('#ccErr').textContent='Saving…';
+  try{await API.save(id,{...f,answer:shared?'Confirm':''});close();busy=false;await load();
+    if(shared)toast('Claimed: '+project);else toast(project+' set',async()=>{try{await API.save(id,{...f,answer:'Confirm'});await load();toast('Confirmed: '+project)}catch(x){toast(x.message||String(x))}},'Confirm')}
+  catch(x){busy=false;$('#ccErr').textContent=x.message||String(x)}}
+function collapse(row){row.style.height=row.offsetHeight+'px';requestAnimationFrame(()=>row.classList.add('gone'))}
+async function quick(id,answer,row){const c=find(id),shared=D.shared.some(x=>x.id===id);
+  if(shared&&answer==='Not mine'){collapse(row);skipped.add(id);setTimeout(render,220);toast('Hidden from your list',()=>{skipped.delete(id);render()});return}
+  if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccProj').insertAdjacentHTML('afterend','<div class="err" style="margin-top:6px">Choose a project, then tap '+(shared?'This is mine':'Confirm')+'.</div>');$('#ccProj').focus()},180);return}
+  collapse(row);busy=true;const f={project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill};
+  try{await API.save(id,{...f,answer});busy=false;
+    const undo=shared?null:async()=>{try{await API.save(id,{...f,answer:''});await load();toast('Undone')}catch(x){toast(x.message||String(x))}};
+    toast(answer==='Confirm'?(shared?'Claimed: '+c.project:'Confirmed: '+c.project):'Marked not mine',undo);await load()}
+  catch(x){busy=false;toast(x.message||String(x));await load()}}
+function find(id){return D.mine.find(c=>c.id===id)||D.shared.find(c=>c.id===id)}
+function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===id);
+  $('#ccPane').innerHTML=`<div class="grab"></div>
+    <div class="s" style="color:var(--mute);font-size:14px">${esc(day(c.date))} · card ••${esc(c.card)}${shared?' · main card':''}</div>
+    <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div style="font-size:13px;color:var(--mute)">${esc(c.merchant)}</div>
+    <label class="lbl" for="ccProj">Project / company</label><select id="ccProj"><option value="">Choose a project</option>${D.projects.map(p=>`<option${p===c.project?' selected':''}>${esc(p)}</option>`).join('')}</select>
+    <label class="lbl" for="ccCat">Category (optional)</label><input type="text" id="ccCat" value="${esc(c.category)}" placeholder="e.g. lumber">
+    <div class="chips" id="ccChips">${CATS.map(k=>`<button type="button"${k===c.category?' class="on"':''}>${k}</button>`).join('')}</div>
+    <label class="lbl" for="ccNote">Notes (optional)</label><textarea id="ccNote" placeholder="What was it for?">${esc(c.notes)}</textarea>
+    <div class="row"><div><div style="font-weight:600">Paid a vendor's bill</div><div style="font-size:13px;color:var(--mute)">Turn on if this paid an invoice</div></div><label class="sw"><input type="checkbox" id="ccBill"${c.paysBill?' checked':''} aria-label="Paid a vendor's bill"><span></span></label></div>
+    <div class="rc" id="ccRc">${rcInner(c)}</div>
+    <div class="err" id="ccErr"></div>
+    <div class="acts">${shared?'<button class="btn" id="ccClose">Not mine</button><button class="btn pri" id="ccYes">This is mine</button>':'<button class="btn" id="ccNo">Not mine</button><button class="btn pri" id="ccYes">Confirm</button>'}</div>`;
+  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
+function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading receipt…</b><br><span style="color:var(--mute)">You can keep going, it finishes on its own</span></div>`;return c.receiptUrl?`${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Receipt attached</b><br><span style="color:var(--mute)">Saved to the project folder</span></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b><br><span style="color:var(--mute)">Take a photo or pick a PDF</span></div><button class="btn cam" type="button" id="ccSnap">Add receipt</button>`}
+function close(){$('#ccSheet').classList.remove('on');cur=null;const v=$('#ccPane .vid');if(v){v.pause();v.remove()}hush()}
+$('#ccSheet').addEventListener('click',e=>{if(e.target.id==='ccSheet')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
+$('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;
+  if(b.dataset.p!==undefined&&b.parentElement.id==='ccPlist'){await pick(b.dataset.p);return}
+  if(b.parentElement.id==='ccChips'){const on=!b.classList.contains('on');for(const x of b.parentElement.children)x.classList.remove('on');if(on){b.classList.add('on');$('#ccCat').value=b.textContent}else $('#ccCat').value='';return}
+  if(b.id==='ccSnap'){$('#ccFile').click();return}
+  if(b.id==='ccClose'){close();return}
+  if(b.id==='ccYes'||b.id==='ccNo')await save(b.id==='ccYes'?'Confirm':'Not mine')});
+async function save(answer){const f={project:$('#ccProj').value,category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
+  if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Please choose a project first.';$('#ccProj').focus();return}
+  busy=true;$('#ccErr').textContent='Saving…';try{await API.save(cur.id,f);close();toast(answer==='Confirm'?'Confirmed':'Marked not mine');await load()}catch(e){$('#ccErr').textContent=e.message||String(e)}finally{busy=false}}
+$('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur)return;
+  const id=cur.id,err=$('#ccErr');err.textContent='';
+  try{let blob=file,thumb='';if(file.type.startsWith('image/')){const r=await shrink(file);blob=r.blob;thumb=r.thumb}
+    const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+    const name=file.name.replace(/\.\w+$/,'')+(blob.type==='image/jpeg'?'.jpg':file.name.match(/\.\w+$/)?.[0]||'');
+    sendRc(id,name,blob.type||file.type,b64,thumb)}catch(x){err.textContent=x.message||String(x)}});
+const pend={};
+function setRc(id,url,thumb){const c=find(id);if(c){c.receiptUrl=url;c.thumb=thumb}if(cur&&cur.id===id){cur.receiptUrl=url;cur.thumb=thumb;$('#ccRc').innerHTML=rcInner(cur)}render()}
+function sendRc(id,name,mime,b64,thumb){pend[id]={thumb};setRc(id,'pending',thumb);
+  API.upload(id,name,mime,b64,thumb).then(url=>{delete pend[id];setRc(id,url,thumb);toast('Receipt saved')})
+    .catch(x=>{delete pend[id];setRc(id,'',thumb);toast('Receipt didn\'t upload. '+(x.message||''),()=>sendRc(id,name,mime,b64,thumb),'Retry')})}
+async function shrink(file){const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Could not read that photo'));i.src=URL.createObjectURL(file)});
+  const k=Math.min(1,1600/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.72));const t=document.createElement('canvas'),tk=112/Math.max(cv.width,cv.height);t.width=Math.round(cv.width*tk);t.height=Math.round(cv.height*tk);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);
+  return {blob,thumb:t.toDataURL('image/jpeg',.7)}}
+window.ccReload=load;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+}
+</script>
+
+</body></html>
