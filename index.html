@@ -23,7 +23,7 @@ function ccRun(fn){var a=[].slice.call(arguments,1),body=JSON.stringify({fn:fn,a
   return go().catch(function(){return new Promise(function(r){setTimeout(r,800)}).then(go)})
     .then(function(r){if(!r.ok)throw new Error('Could not reach the server. Check your connection and try again.');return r.json()},function(){throw new Error('No connection. Check your internet and try again.')})
     .then(function(j){if(!j.ok)throw new Error(j.error);return j.data})}
-var API={getData:function(){return ccRun('getData',ccAuth())},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},
+var API={getData:function(){return ccRun('getData',ccAuth())},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},receipt:function(id){return ccRun('getReceipt',ccAuth(),id)},
   startSignIn:function(w){return ccRun('startSignIn',w||CC_KEY)},verify:function(code,w){return ccRun('verifySignIn',w||CC_KEY,code).then(function(t){ccStore('cc_s',t);return true})}};
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 </script>
@@ -40,7 +40,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 #cc .tabs button{flex:1;border:0;background:transparent;padding:10px 4px 12px;font-weight:600;font-size:14px;color:#1d3d5c;border-bottom:3px solid transparent;cursor:pointer}
 #cc .tabs button[aria-selected=true]{color:#10223a;border-color:#10223a}
 #cc .tabs b{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:#10223a;color:#fff;font-size:12px;line-height:20px}
-#cc .list{flex:1;overflow-y:auto;padding:14px 14px 90px;-webkit-overflow-scrolling:touch}
+#cc .list{flex:1;overflow-y:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch}
 #cc .ch{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:0;width:100%;text-align:left;cursor:pointer}
 #cc .ch:active{transform:scale(.99)}
 #cc .ch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -57,7 +57,17 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 #cc .tag.ok{background:#d3f3e3;color:#11603f}#cc .tag.no{background:#ffd9d9;color:#8a1010}#cc .tag.r{background:#e6f3fb;color:#0d4f75}#cc .tag.todo{background:#ffe3cc;color:#8a3b00}
 #cc .empty{text-align:center;color:var(--mute);padding:48px 20px}
 #cc .empty b{display:block;font:600 20px Outfit,sans-serif;color:var(--ink);margin-bottom:6px}
-#cc .ft{text-align:center;font-size:12px;color:var(--mute);padding:6px 0 0}
+#cc .foot{flex:none;text-align:center;font-size:12px;color:var(--mute);background:var(--bg);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+#cc .viewer{position:absolute;inset:0;z-index:60;background:rgba(8,16,28,.94);display:none;align-items:center;justify-content:center;padding:56px 12px 24px}
+#cc .viewer.on{display:flex}
+#cc .viewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;background:#fff}
+#cc .viewer .vload{color:#fff;font-weight:600;text-align:center}
+#cc .viewer .vx{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;border-radius:20px;border:0;background:#fff;font-size:18px;cursor:pointer}
+#cc .rc .rimg{border:0;padding:0;background:none;cursor:pointer;flex:none}
+#cc .rc .link{background:none;border:0;padding:4px 0 0;color:var(--skyd);font-weight:600;cursor:pointer}
+#cc .own{display:flex;gap:8px;margin:6px 0 10px}
+#cc .own input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
+#cc .own .btn{min-height:46px;padding:0 16px}
 #cc .sheet{position:absolute;inset:0;background:rgba(16,34,58,.45);display:none;align-items:flex-end;z-index:5}
 #cc .sheet.on{display:flex}
 #cc .pane{background:var(--card);width:100%;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:ccup .22s ease-out}
@@ -123,9 +133,11 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 @media (prefers-reduced-motion:reduce){#cc *{animation:none!important;transition:none!important}}
 </style>
 <div id="cc">
-  <div class="hd"><button class="help" id="ccHelp" type="button" aria-label="How it works">▶ How it works</button><h1>Card charges</h1><p id="ccWho">Loading…</p>
+  <div class="hd"><h1>Card charges</h1><p id="ccWho">Loading…</p>
     <div class="tabs" role="tablist" id="ccTabs"><button role="tab" data-t="todo" aria-selected="true">To do</button><button role="tab" data-t="main" aria-selected="false">Main card</button><button role="tab" data-t="done" aria-selected="false">Done</button></div></div>
   <div class="list" id="ccList"><div class="load">Loading your charges…</div></div>
+  <div class="foot">Built by Chaim Breuer</div>
+  <div class="viewer" id="ccViewer"></div>
   <div class="sheet" id="ccSheet" role="dialog" aria-modal="true" aria-label="Charge details"><div class="pane" id="ccPane"></div></div>
   <div class="toast" id="ccToast"></div>
   <input type="file" id="ccFile" accept="image/*,application/pdf" hidden>
@@ -140,7 +152,7 @@ const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,
 const CATS=['Materials','Fuel','Tools','Permits','Meals','Office','Delivery'];
 let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
 function toast(t,undo,label){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?4500:2200)}
-async function load(){try{D=await API.getData();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='Hi '+D.user.name.split(' ')[0]+' · '+(D.user.mainCard?'your card and the main card':'your card');render()}catch(e){const m=String(e.message||e);
+async function load(){try{D=await API.getData();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='Hi '+D.user.name.split(' ')[0]+' · your card';render()}catch(e){const m=String(e.message||e);
     if(/NEED_CODE:/.test(m))return gate(m.split('NEED_CODE:')[1].trim());
     if(/NO_LINK/.test(m))return gate('');
     $('#ccTabs').hidden=true;$('#ccWho').textContent='Sign in';
@@ -182,19 +194,19 @@ function help(){const G=window.CC_GUIDE||{};const media=G.type==='video'?`<div c
     <div class="tip" style="margin-top:14px"><b>Add it to your home screen</b><ol>${homeSteps()}</ol></div>
     <button class="btn" type="button" id="ccClose" style="width:100%">Close</button>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on');wireVideo()}
-$('#ccHelp').addEventListener('click',help);
+
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
 function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.project?`<span class="tag todo">${esc(c.project)}</span>`:'';
   const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))} · card ••${esc(c.card)}</span>${st}${c.receiptUrl?' <span class="tag r">Receipt ✓</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
   return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr" data-id="${esc(c.id)}"><div class="bg ok">✓ ${tab==='main'?'Mine':'Confirm'}</div><div class="bg no">${tab==='main'?'Not mine':'Not mine'} ✕</div>${btn}</div>`}
 function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
-  t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=!D.user.mainCard;
+  t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=true;
   for(const b of t)b.setAttribute('aria-selected',b.dataset.t===tab);
   const L=tab==='todo'?todo():tab==='main'?D.shared.filter(c=>!skipped.has(c.id)):done();
   const msg={todo:['All done','No charges waiting for you. Nice work.'],main:['Nothing to claim','Every main card charge has been claimed.'],done:['Nothing yet','Charges you confirm show here.']}[tab];
   const hint=L.length&&tab!=='done'?`<div class="hint"><span><b>→ Swipe right</b> ${tab==='main'?'if it\'s yours':'to confirm'}</span><span><i>← Swipe left</i> not mine</span></div><div class="hint" style="justify-content:center;margin-top:-4px"><span>Hold a charge to pick its project</span></div>`:'';
-  const tip=tipStore()?'':STANDALONE?`<div class="tip" id="ccTip"><b>Welcome!</b> Swipe right to confirm, left for not mine, hold to pick a project.<div class="row2"><button class="pri" type="button" data-tip="video">▶ Watch the 40-second guide</button><button type="button" data-tip="close">Got it</button></div></div>`:`<div class="tip" id="ccTip"><b>Add this app to your home screen</b>${instEvt?'<div class="row2" style="margin:8px 0 4px"><button class="pri" type="button" data-tip="install">Install the app</button></div>':`<ol>${homeSteps()}</ol>`}<div class="row2"><button class="pri" type="button" data-tip="video">▶ Watch the 40-second guide</button><button type="button" data-tip="close">Got it</button></div></div>`;
-  $('#ccList').innerHTML=tip+hint+(L.length?L.map(card).join(''):`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`)+'<div class="ft">Built by Chaim Breuer</div>'}
+  const tip=tipStore()?'':STANDALONE?`<div class="tip" id="ccTip"><b>Welcome!</b> Swipe right to confirm, left for not mine, hold to pick a project.<div class="row2"><button type="button" data-tip="close">Got it</button></div></div>`:`<div class="tip" id="ccTip"><b>Add this app to your home screen</b>${instEvt?'<div class="row2" style="margin:8px 0 4px"><button class="pri" type="button" data-tip="install">Install the app</button></div>':`<ol>${homeSteps()}</ol>`}<div class="row2"><button type="button" data-tip="close">Got it</button></div></div>`;
+  $('#ccList').innerHTML=tip+hint+(L.length?L.map(card).join(''):`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`)}
 $('#ccTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;render();$('#ccList').scrollTop=0});
 function bindList(){const el=$('#ccList');
 el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){tipStore(true);instEvt=null;render()}});return}tipStore(true);if(tb.dataset.tip==='video')help();render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
@@ -214,7 +226,7 @@ function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shar
   $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))} · ${shared?'main card':'card ••'+esc(c.card)}</div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
     <div class="lbl" style="margin-top:14px">${shared?'Pick the project to claim this charge':'Pick the project'}</div>
-    <div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
+    <div class="own"><input type="text" id="ccOwn" placeholder="Not on the list? Type the project" autocomplete="off"><button class="btn pri" type="button" id="ccOwnGo">Use</button></div><div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
     <div class="err" id="ccErr"></div><button class="btn" type="button" id="ccClose" style="width:100%;margin-top:8px">Cancel</button>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===id),f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
@@ -236,7 +248,7 @@ function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===i
   $('#ccPane').innerHTML=`<div class="grab"></div>
     <div class="s" style="color:var(--mute);font-size:14px">${esc(day(c.date))} · card ••${esc(c.card)}${shared?' · main card':''}</div>
     <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div style="font-size:13px;color:var(--mute)">${esc(c.merchant)}</div>
-    <label class="lbl" for="ccProj">Project / company</label><select id="ccProj"><option value="">Choose a project</option>${D.projects.map(p=>`<option${p===c.project?' selected':''}>${esc(p)}</option>`).join('')}</select>
+    <label class="lbl" for="ccProj">Project / company</label><input type="text" id="ccProj" list="ccPL" value="${esc(c.project)}" placeholder="Pick or type a project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <label class="lbl" for="ccCat">Category (optional)</label><input type="text" id="ccCat" value="${esc(c.category)}" placeholder="e.g. lumber">
     <div class="chips" id="ccChips">${CATS.map(k=>`<button type="button"${k===c.category?' class="on"':''}>${k}</button>`).join('')}</div>
     <label class="lbl" for="ccNote">Notes (optional)</label><textarea id="ccNote" placeholder="What was it for?">${esc(c.notes)}</textarea>
@@ -245,7 +257,7 @@ function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===i
     <div class="err" id="ccErr"></div>
     <div class="acts">${shared?'<button class="btn" id="ccClose">Not mine</button><button class="btn pri" id="ccYes">This is mine</button>':'<button class="btn" id="ccNo">Not mine</button><button class="btn pri" id="ccYes">Confirm</button>'}</div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
-function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading receipt…</b><br><span style="color:var(--mute)">You can keep going, it finishes on its own</span></div>`;return c.receiptUrl?`${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Receipt attached</b><br><span style="color:var(--mute)">Saved to the project folder</span></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b><br><span style="color:var(--mute)">Take a photo or pick a PDF</span></div><button class="btn cam" type="button" id="ccSnap">Add receipt</button>`}
+function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading receipt…</b><br><span style="color:var(--mute)">You can keep going, it finishes on its own</span></div>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><b>Receipt attached</b><br><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b><br><span style="color:var(--mute)">Take a photo or pick a PDF</span></div><button class="btn cam" type="button" id="ccSnap">Add receipt</button>`}
 function close(){$('#ccSheet').classList.remove('on');cur=null;const v=$('#ccPane .vid');if(v){v.pause();v.remove()}hush()}
 $('#ccSheet').addEventListener('click',e=>{if(e.target.id==='ccSheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
@@ -253,9 +265,11 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.dataset.p!==undefined&&b.parentElement.id==='ccPlist'){await pick(b.dataset.p);return}
   if(b.parentElement.id==='ccChips'){const on=!b.classList.contains('on');for(const x of b.parentElement.children)x.classList.remove('on');if(on){b.classList.add('on');$('#ccCat').value=b.textContent}else $('#ccCat').value='';return}
   if(b.id==='ccSnap'){$('#ccFile').click();return}
+  if(b.id==='ccOwnGo'){const v=$('#ccOwn').value.trim();if(!v){$('#ccOwn').focus();return}await pick(v);return}
+  if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
   if(b.id==='ccClose'){close();return}
   if(b.id==='ccYes'||b.id==='ccNo')await save(b.id==='ccYes'?'Confirm':'Not mine')});
-async function save(answer){const f={project:$('#ccProj').value,category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
+async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
   if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Please choose a project first.';$('#ccProj').focus();return}
   busy=true;$('#ccErr').textContent='Saving…';try{await API.save(cur.id,f);close();toast(answer==='Confirm'?'Confirmed':'Marked not mine');await load()}catch(e){$('#ccErr').textContent=e.message||String(e)}finally{busy=false}}
 $('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur)return;
@@ -269,6 +283,12 @@ function setRc(id,url,thumb){const c=find(id);if(c){c.receiptUrl=url;c.thumb=thu
 function sendRc(id,name,mime,b64,thumb){pend[id]={thumb};setRc(id,'pending',thumb);
   API.upload(id,name,mime,b64,thumb).then(url=>{delete pend[id];setRc(id,url,thumb);toast('Receipt saved')})
     .catch(x=>{delete pend[id];setRc(id,'',thumb);toast('Receipt didn\'t upload. '+(x.message||''),()=>sendRc(id,name,mime,b64,thumb),'Retry')})}
+async function viewRc(c){const v=$('#ccViewer');v.innerHTML='<div class="vload">Loading receipt…</div><button type="button" class="vx" aria-label="Close">✕</button>';v.classList.add('on');
+  try{const r=await API.receipt(c.id);if(!v.classList.contains('on'))return;
+    if(/pdf/.test(r.mime)){const bin=atob(r.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));v.classList.remove('on');window.open(url,'_blank');return}
+    v.innerHTML=`<img src="data:${r.mime};base64,${r.b64}" alt="Receipt"><button type="button" class="vx" aria-label="Close">✕</button>`}
+  catch(x){v.innerHTML=`<div class="vload">${esc(x.message||String(x))}</div><button type="button" class="vx" aria-label="Close">✕</button>`}}
+$('#ccViewer').addEventListener('click',()=>{$('#ccViewer').classList.remove('on');$('#ccViewer').innerHTML=''});
 async function shrink(file){const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Could not read that photo'));i.src=URL.createObjectURL(file)});
   const k=Math.min(1,1600/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.72));const t=document.createElement('canvas'),tk=112/Math.max(cv.width,cv.height);t.width=Math.round(cv.width*tk);t.height=Math.round(cv.height*tk);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);
