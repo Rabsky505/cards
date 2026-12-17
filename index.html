@@ -25,7 +25,7 @@ function ccRun(fn){var a=[].slice.call(arguments,1),body=JSON.stringify({fn:fn,a
     .then(function(j){if(!j.ok)throw new Error(j.error);return j.data})}
 var API={getData:function(){return ccRun('getData',ccAuth())},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},receipt:function(id){return ccRun('getReceipt',ccAuth(),id)},
   startSignIn:function(w){return ccRun('startSignIn',w||CC_KEY)},verify:function(code,w){return ccRun('verifySignIn',w||CC_KEY,code).then(function(t){ccStore('cc_s',t);return true})}};
-if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(ccHad&&!window.ccReloaded){window.ccReloaded=1;location.reload()}});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})})}
 </script>
 <style>
 #cc{--bg:#f4f7fa;--card:#fff;--ink:#10223a;--mute:#5a6b80;--line:#dde6ef;--sky:#4fb3e8;--skyd:#2f8fc4;--org:#ff7a1a;--ok:#1f8a5b;--bad:#c2410c;
