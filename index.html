@@ -109,7 +109,7 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 @keyframes ccpeekno{0%,50%,100%{opacity:0}63%,82%{opacity:1}}
 #cc .acts.three{grid-template-columns:1fr 52px 1fr}
 #cc .btn.no{color:var(--bad);font-size:15px;padding:0 6px;white-space:nowrap}
-#cc .btn.flag{padding:0;font-size:20px}
+#cc .btn.flag{padding:0;font:800 24px/1 Inter,sans-serif;color:var(--bad)}
 #cc .flagbox{margin-top:16px;border:1px solid #f3c1c1;background:#fff6f6;border-radius:14px;padding:12px}
 #cc .flagbox .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 #cc .flagbox .chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font-weight:600;cursor:pointer;min-height:40px}
@@ -216,7 +216,7 @@ function help(){const G=window.CC_GUIDE||{};const media=G.type==='video'?`<div c
 
 let peeked=(()=>{try{return localStorage.getItem('cc_swiped')==='1'}catch(e){return false}})();
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
-function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.answer==='Flag'?'<span class="tag fl">🚩 '+esc(c.category||'Flagged')+'</span>':'';
+function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.answer==='Flag'?'<span class="tag fl"><b>!</b> '+esc(c.category||'Flagged')+'</span>':'';
   const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
   return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr${!peeked&&c===todo()[0]&&tab==='todo'?' peek':''}" data-id="${esc(c.id)}"><div class="bg ok">✓<small>Confirm</small></div><div class="bg no"><small>Not mine</small>✕</div>${btn}</div>`}
 function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
@@ -231,7 +231,7 @@ $('#ccTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(
 function bindList(){const el=$('#ccList');
 el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){tipStore(true);instEvt=null;render()}});return}tipStore(true);if(tb.dataset.tip==='video')help();render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
 /* swipe: right = confirm / mine, left = not mine */
-el.addEventListener('pointerdown',e=>{const row=e.target.closest('.swr');if(!row||busy||e.button>0)return;Object.assign(sw,{row,x:e.clientX,y:e.clientY,dx:0,mode:'',id:e.pointerId,w:row.offsetWidth});clearTimeout(sw.t);sw.t=setTimeout(()=>{if(sw.row!==row||sw.mode)return;sw.row=null;row.classList.add('hold');sw.justSwiped=true;setTimeout(()=>{sw.justSwiped=false;row.classList.remove('hold')},400);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}picker(row.dataset.id)},500)});
+el.addEventListener('pointerdown',e=>{const row=e.target.closest('.swr');if(!row||busy||e.button>0)return;Object.assign(sw,{row,x:e.clientX,y:e.clientY,dx:0,mode:'',id:e.pointerId,w:row.offsetWidth});clearTimeout(sw.t);sw.t=setTimeout(()=>{if(sw.row!==row||sw.mode)return;sw.row=null;row.classList.add('hold');sw.justSwiped=true;setTimeout(()=>{sw.justSwiped=false;row.classList.remove('hold')},400);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}whose(row.dataset.id)},500)});
 el.addEventListener('contextmenu',e=>{if(e.target.closest('.swr'))e.preventDefault()});
 el.addEventListener('pointermove',e=>{if(!sw.row||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
   if(!sw.mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;clearTimeout(sw.t);sw.mode=Math.abs(dx)>Math.abs(dy)?'x':'y';if(sw.mode==='x'){sw.row.classList.add('drag');try{sw.row.setPointerCapture(e.pointerId)}catch(_){}}}
@@ -289,8 +289,8 @@ function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===i
     <input type="checkbox" id="ccBill" hidden${c.paysBill?' checked':''}>
     <div class="rc" id="ccRc">${rcInner(c)}</div>
     <div class="err" id="ccErr"></div>
-    <div class="acts three"><button class="btn no" id="ccNo">✕ Not mine</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">🚩</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
-    <div class="flagbox" id="ccFlagBox" hidden><b>🚩 What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
+    <div class="acts three"><button class="btn no" id="ccNo">✕ Not mine</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">!</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
+    <div class="flagbox" id="ccFlagBox" hidden><b><span style="color:var(--bad)">!</span> What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">Add</button>`}
 function close(){$('#ccSheet').classList.remove('on');cur=null;const v=$('#ccPane .vid');if(v){v.pause();v.remove()}hush()}
@@ -309,7 +309,7 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccFlag'){const f=$('#ccFlagBox');f.hidden=!f.hidden;$('#ccPane').classList.toggle('flagging',!f.hidden);return}
   if(b.parentElement&&b.parentElement.id==='ccFlagWhy'){for(const x of b.parentElement.children)x.classList.toggle('on',x===b);return}
   if(b.id==='ccFlagGo'){const why=$('#ccFlagWhy .on');if(!why){$('#ccErr').textContent='Pick what\'s wrong';return}
-    const id=cur.id,f={project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'};close();commit(id,f,'🚩 Flagged');return}
+    const id=cur.id,f={project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'};close();commit(id,f,'! Flagged');return}
   if(b.id==='ccNo'){whose(cur.id);return}
   if(b.id==='ccYes')await save('Confirm')});
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
