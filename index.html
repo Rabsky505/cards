@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Card charges">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>html,body{margin:0;height:100%;background:#4fb3e8;overscroll-behavior:none}</style></head>
+<style>html,body{margin:0;height:100%;background:#4fb3e8;overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}</style></head>
 <body>
 <script>
 var CC_GUIDE={type:'video',src:'https://drive.google.com/uc?export=download&id=1MtN3n9CQx1SPliz_oOF_rYJE5r6RxG41'};
@@ -45,8 +45,8 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 #cc .ch:active{transform:scale(.99)}
 #cc .ch{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #cc .swr.hold .ch{transform:scale(.97);box-shadow:0 0 0 2px var(--skyd)}
-#cc .plist{display:grid;gap:8px;margin-top:14px}
-#cc .plist button{min-height:54px;border:1px solid var(--line);background:#fff;border-radius:14px;font-weight:600;font-size:16px;text-align:left;padding:0 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+#cc .plist{display:grid;gap:6px;margin-top:8px}
+#cc .plist button{min-height:46px;border:1px solid var(--line);background:#fff;border-radius:14px;font-weight:600;font-size:16px;text-align:left;padding:0 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 #cc .plist button.on{border-color:var(--ink);background:#10223a;color:#fff}
 #cc .ch .ic{flex:none;width:42px;height:42px;border-radius:12px;background:#e6f3fb;display:grid;place-items:center;font:600 16px Outfit,sans-serif;color:var(--skyd)}
 #cc .ch .mid{flex:1}
@@ -65,7 +65,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 #cc .viewer .vx{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;border-radius:20px;border:0;background:#fff;font-size:18px;cursor:pointer}
 #cc .rc .rimg{border:0;padding:0;background:none;cursor:pointer;flex:none}
 #cc .rc .link{background:none;border:0;padding:4px 0 0;color:var(--skyd);font-weight:600;cursor:pointer}
-#cc .own{display:flex;gap:8px;margin:6px 0 10px}
+#cc .own{display:flex;gap:8px;margin:4px 0 0}
 #cc .own input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 #cc .own .btn{min-height:46px;padding:0 16px}
 #cc .sheet{position:absolute;inset:0;background:rgba(16,34,58,.45);display:none;align-items:flex-end;z-index:5}
@@ -93,6 +93,8 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 #cc .btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
 #cc .btn.cam{background:#e6f3fb;border-color:#e6f3fb;color:#0d4f75}
 #cc .acts{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:20px}
+#cc .acts .btn{white-space:nowrap;padding-left:8px;padding-right:8px}
+#cc,#cc *{max-width:100%}#cc{overflow:hidden;overscroll-behavior:none}#cc .list{overflow-x:hidden;touch-action:pan-y}
 #cc .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1em}
 #cc .toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#10223a;color:#fff;border-radius:99px;padding:8px 14px 8px 18px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;white-space:nowrap;display:flex;align-items:center}
 #cc .toast.on{opacity:1;pointer-events:auto}
@@ -225,9 +227,9 @@ bindList();
 function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shared.some(x=>x.id===id);
   $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
-    <div class="lbl" style="margin-top:14px">Project</div>
+    <div class="lbl" style="margin-top:8px">Project</div>
     <div class="own"><input type="text" id="ccOwn" placeholder="Other project" autocomplete="off"><button class="btn pri" type="button" id="ccOwnGo">OK</button></div><div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
-    <div class="err" id="ccErr"></div><button class="btn" type="button" id="ccClose" style="width:100%;margin-top:8px">Cancel</button>`;
+    <div class="err" id="ccErr"></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===id),f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
   busy=true;$('#ccErr').textContent='';
