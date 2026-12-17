@@ -107,8 +107,8 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 @keyframes ccpeek{0%,100%{transform:none}20%,35%{transform:translateX(72px)}50%{transform:none}65%,80%{transform:translateX(-72px)}}
 @keyframes ccpeekok{0%,50%,100%{opacity:0}18%,37%{opacity:1}}
 @keyframes ccpeekno{0%,50%,100%{opacity:0}63%,82%{opacity:1}}
-#cc .acts.three{grid-template-columns:60px 60px 1fr}
-#cc .btn.no{color:var(--bad);font-size:22px;padding:0}
+#cc .acts.three{grid-template-columns:1fr 52px 1fr}
+#cc .btn.no{color:var(--bad);font-size:15px;padding:0 6px;white-space:nowrap}
 #cc .btn.flag{padding:0;font-size:20px}
 #cc .flagbox{margin-top:16px;border:1px solid #f3c1c1;background:#fff6f6;border-radius:14px;padding:12px}
 #cc .flagbox .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
@@ -238,9 +238,18 @@ el.addEventListener('pointermove',e=>{if(!sw.row||e.pointerId!==sw.id)return;con
 function swEnd(e){clearTimeout(sw.t);if(!sw.row||e.pointerId!==sw.id)return;const row=sw.row,dx=sw.dx,ch=row.querySelector('.ch');row.classList.remove('drag');sw.row=null;
   if(sw.mode!=='x')return;sw.justSwiped=true;if(!peeked){peeked=true;try{localStorage.setItem('cc_swiped','1')}catch(e){}}setTimeout(()=>sw.justSwiped=false,350);
   if(Math.abs(dx)<sw.w*0.33){ch.style.transform='';row.classList.remove('r','l');return}
-  ch.style.transform=`translateX(${dx>0?sw.w:-sw.w}px)`;quick(row.dataset.id,dx>0?'Confirm':'Not mine',row)}
+  if(dx<0){ch.style.transform='';row.classList.remove('r','l');whose(row.dataset.id);return}
+  ch.style.transform=`translateX(${sw.w}px)`;quick(row.dataset.id,'Confirm',row)}
 el.addEventListener('pointerup',swEnd);el.addEventListener('pointercancel',swEnd)}
 bindList();
+function whose(id){const c=find(id);if(!c)return;cur={...c};const U=(D.users||[]);
+  $('#ccPane').innerHTML=`<div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
+    <div class="lbl" style="margin-top:12px">Whose is it?</div>
+    <div class="plist" id="ccWho2">${U.map(u=>`<button type="button" data-to="${esc(u.email)}"><span>${esc(u.name)}</span><span>→</span></button>`).join('')}</div>
+    <div class="own" style="margin-top:8px"><input type="text" id="ccWhoName" placeholder="Someone else" autocomplete="off"><button class="btn pri" type="button" id="ccWhoGo">OK</button></div>
+    <button class="btn" type="button" id="ccWhoNo" style="width:100%;margin-top:10px">Don't know</button><div class="err" id="ccErr"></div>`;
+  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
+function notMine(extra,msg){const c=cur,id=c.id,f={project:'',category:c.category,notes:c.notes,paysBill:false,answer:'Not mine',...extra};close();commit(id,f,msg)}
 function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shared.some(x=>x.id===id);
   $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
@@ -252,7 +261,7 @@ async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===
   close();commit(id,{...f,answer:'Confirm'},'Confirmed')}
 /* every answer shows instantly; saving happens in the background, one at a time */
 const Q=[];let qRun=false,qTimer=0;
-function apply(id,f){const c=find(id);if(c)Object.assign(c,{project:f.project,category:f.category||'',notes:f.notes||'',paysBill:!!f.paysBill,answer:f.answer});saveCache();render()}
+function apply(id,f){const c=find(id);if(c&&f.toUser){D.mine=D.mine.filter(x=>x.id!==id);saveCache();render();return}if(c)Object.assign(c,{project:f.project,category:f.category||'',notes:f.notes||'',paysBill:!!f.paysBill,answer:f.answer});saveCache();render()}
 function commit(id,f,msg){const c=find(id),before=c?{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer}:null;
   apply(id,f);Q.push({id,f,before});runQ();
   if(msg)toast(msg,()=>{if(before){apply(id,before);Q.push({id,f:before});runQ()}})}
@@ -279,7 +288,7 @@ function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===i
     <input type="checkbox" id="ccBill" hidden${c.paysBill?' checked':''}>
     <div class="rc" id="ccRc">${rcInner(c)}</div>
     <div class="err" id="ccErr"></div>
-    <div class="acts three"><button class="btn no" id="ccNo" aria-label="Not mine">✕</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">🚩</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
+    <div class="acts three"><button class="btn no" id="ccNo">✕ Not mine</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">🚩</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
     <div class="flagbox" id="ccFlagBox" hidden><b>🚩 What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">Add</button>`}
@@ -293,11 +302,15 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccOwnGo'){const v=$('#ccOwn').value.trim();if(!v){$('#ccOwn').focus();return}await pick(v);return}
   if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
   if(b.id==='ccClose'){close();return}
+  if(b.dataset.to){const u=(D.users||[]).find(x=>x.email===b.dataset.to);notMine({toUser:b.dataset.to},'Sent to '+(u?u.name.split(' ')[0]:'them'));return}
+  if(b.id==='ccWhoGo'){const v=$('#ccWhoName').value.trim();if(!v){$('#ccWhoName').focus();return}notMine({notes:'Belongs to: '+v},'Sent to AP');return}
+  if(b.id==='ccWhoNo'){notMine({},'Not mine');return}
   if(b.id==='ccFlag'){const f=$('#ccFlagBox');f.hidden=!f.hidden;$('#ccPane').classList.toggle('flagging',!f.hidden);return}
   if(b.parentElement&&b.parentElement.id==='ccFlagWhy'){for(const x of b.parentElement.children)x.classList.toggle('on',x===b);return}
   if(b.id==='ccFlagGo'){const why=$('#ccFlagWhy .on');if(!why){$('#ccErr').textContent='Pick what\'s wrong';return}
     const id=cur.id,f={project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'};close();commit(id,f,'🚩 Flagged');return}
-  if(b.id==='ccYes'||b.id==='ccNo')await save(b.id==='ccYes'?'Confirm':'Not mine')});
+  if(b.id==='ccNo'){whose(cur.id);return}
+  if(b.id==='ccYes')await save('Confirm')});
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
   if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
   const id=cur.id;close();commit(id,f,answer==='Confirm'?'Confirmed':'Not mine')}
