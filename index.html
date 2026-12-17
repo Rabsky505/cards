@@ -117,6 +117,7 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 #cc .tag.fl{background:#ffd9d9;color:#8a1010}
 #ccPane.flagging .rc,#ccPane.flagging .nt,#ccPane.flagging .pj{display:none}
 #ccPane.flagging .acts{margin-top:12px}
+#cc .swr .bg small{font-size:16px;margin:0 8px}
 #cc .swr .bg.ok{background:var(--ok);justify-content:flex-start}#cc .swr .bg.no{background:var(--bad);justify-content:flex-end}
 #cc .swr.r .bg.ok,#cc .swr.l .bg.no{opacity:1}
 #cc .swr.gone{transition:height .2s ease,margin .2s ease,opacity .2s;height:0!important;margin:0;opacity:0}
@@ -217,7 +218,7 @@ let peeked=(()=>{try{return localStorage.getItem('cc_swiped')==='1'}catch(e){ret
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
 function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.answer==='Flag'?'<span class="tag fl">🚩 '+esc(c.category||'Flagged')+'</span>':'';
   const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
-  return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr${!peeked&&c===todo()[0]&&tab==='todo'?' peek':''}" data-id="${esc(c.id)}"><div class="bg ok">✓</div><div class="bg no">✕</div>${btn}</div>`}
+  return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr${!peeked&&c===todo()[0]&&tab==='todo'?' peek':''}" data-id="${esc(c.id)}"><div class="bg ok">✓<small>Confirm</small></div><div class="bg no"><small>Not mine</small>✕</div>${btn}</div>`}
 function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
   t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=true;
   for(const b of t)b.setAttribute('aria-selected',b.dataset.t===tab);
