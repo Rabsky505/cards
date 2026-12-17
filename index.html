@@ -101,7 +101,22 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 #cc .swr{position:relative;margin-bottom:10px;border-radius:14px;overflow:hidden;background:var(--line)}
 #cc .swr .ch{margin:0;position:relative;z-index:1;touch-action:pan-y;transition:transform .2s ease}
 #cc .swr.drag .ch{transition:none}
-#cc .swr .bg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;color:#fff;font-size:15px;opacity:0}
+#cc .swr .bg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;font-weight:700;color:#fff;font-size:28px;opacity:0}
+#cc .swr.peek .ch{animation:ccpeek 2.4s ease-in-out .6s 1}
+#cc .swr.peek .bg.ok{animation:ccpeekok 2.4s ease-in-out .6s 1}#cc .swr.peek .bg.no{animation:ccpeekno 2.4s ease-in-out .6s 1}
+@keyframes ccpeek{0%,100%{transform:none}20%,35%{transform:translateX(72px)}50%{transform:none}65%,80%{transform:translateX(-72px)}}
+@keyframes ccpeekok{0%,50%,100%{opacity:0}18%,37%{opacity:1}}
+@keyframes ccpeekno{0%,50%,100%{opacity:0}63%,82%{opacity:1}}
+#cc .acts.three{grid-template-columns:60px 60px 1fr}
+#cc .btn.no{color:var(--bad);font-size:22px;padding:0}
+#cc .btn.flag{padding:0;font-size:20px}
+#cc .flagbox{margin-top:16px;border:1px solid #f3c1c1;background:#fff6f6;border-radius:14px;padding:12px}
+#cc .flagbox .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#cc .flagbox .chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font-weight:600;cursor:pointer;min-height:40px}
+#cc .flagbox .chips button.on{background:var(--bad);border-color:var(--bad);color:#fff}
+#cc .tag.fl{background:#ffd9d9;color:#8a1010}
+#ccPane.flagging .rc,#ccPane.flagging .nt,#ccPane.flagging .pj{display:none}
+#ccPane.flagging .acts{margin-top:12px}
 #cc .swr .bg.ok{background:var(--ok);justify-content:flex-start}#cc .swr .bg.no{background:var(--bad);justify-content:flex-end}
 #cc .swr.r .bg.ok,#cc .swr.l .bg.no{opacity:1}
 #cc .swr.gone{transition:height .2s ease,margin .2s ease,opacity .2s;height:0!important;margin:0;opacity:0}
@@ -197,10 +212,11 @@ function help(){const G=window.CC_GUIDE||{};const media=G.type==='video'?`<div c
     <button class="btn" type="button" id="ccClose" style="width:100%">Close</button>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on');wireVideo()}
 
+let peeked=(()=>{try{return localStorage.getItem('cc_swiped')==='1'}catch(e){return false}})();
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
-function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':'';
+function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.answer==='Flag'?'<span class="tag fl">🚩 '+esc(c.category||'Flagged')+'</span>':'';
   const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
-  return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr" data-id="${esc(c.id)}"><div class="bg ok">✓</div><div class="bg no">✕</div>${btn}</div>`}
+  return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr${!peeked&&c===todo()[0]&&tab==='todo'?' peek':''}" data-id="${esc(c.id)}"><div class="bg ok">✓</div><div class="bg no">✕</div>${btn}</div>`}
 function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
   t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=true;
   for(const b of t)b.setAttribute('aria-selected',b.dataset.t===tab);
@@ -219,7 +235,7 @@ el.addEventListener('pointermove',e=>{if(!sw.row||e.pointerId!==sw.id)return;con
   if(!sw.mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;clearTimeout(sw.t);sw.mode=Math.abs(dx)>Math.abs(dy)?'x':'y';if(sw.mode==='x'){sw.row.classList.add('drag');try{sw.row.setPointerCapture(e.pointerId)}catch(_){}}}
   if(sw.mode!=='x')return;e.preventDefault();sw.dx=dx;sw.row.querySelector('.ch').style.transform=`translateX(${dx}px)`;sw.row.classList.toggle('r',dx>0);sw.row.classList.toggle('l',dx<0)});
 function swEnd(e){clearTimeout(sw.t);if(!sw.row||e.pointerId!==sw.id)return;const row=sw.row,dx=sw.dx,ch=row.querySelector('.ch');row.classList.remove('drag');sw.row=null;
-  if(sw.mode!=='x')return;sw.justSwiped=true;setTimeout(()=>sw.justSwiped=false,350);
+  if(sw.mode!=='x')return;sw.justSwiped=true;if(!peeked){peeked=true;try{localStorage.setItem('cc_swiped','1')}catch(e){}}setTimeout(()=>sw.justSwiped=false,350);
   if(Math.abs(dx)<sw.w*0.33){ch.style.transform='';row.classList.remove('r','l');return}
   ch.style.transform=`translateX(${dx>0?sw.w:-sw.w}px)`;quick(row.dataset.id,dx>0?'Confirm':'Not mine',row)}
 el.addEventListener('pointerup',swEnd);el.addEventListener('pointercancel',swEnd)}
@@ -250,13 +266,14 @@ function find(id){return D.mine.find(c=>c.id===id)||D.shared.find(c=>c.id===id)}
 function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===id);
   $('#ccPane').innerHTML=`<div class="grab"></div>
     <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
-    <label class="lbl" for="ccProj">Project</label><input type="text" id="ccProj" list="ccPL" value="${esc(c.project||c.suggest||'')}" placeholder="Project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+    <label class="lbl pj" for="ccProj">Project</label><input class="pj" type="text" id="ccProj" list="ccPL" value="${esc(c.project||c.suggest||'')}" placeholder="Project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <input type="hidden" id="ccCat" value="${esc(c.category)}">
-    <label class="lbl" for="ccNote">Note</label><input type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Optional">
+    <label class="lbl nt" for="ccNote">Note</label><input class="nt" type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Optional">
     <input type="checkbox" id="ccBill" hidden${c.paysBill?' checked':''}>
     <div class="rc" id="ccRc">${rcInner(c)}</div>
     <div class="err" id="ccErr"></div>
-    <div class="acts">${shared?'<button class="btn" id="ccClose">Not mine</button><button class="btn pri" id="ccYes">This is mine</button>':'<button class="btn" id="ccNo">Not mine</button><button class="btn pri" id="ccYes">Confirm</button>'}</div>`;
+    <div class="acts three"><button class="btn no" id="ccNo" aria-label="Not mine">✕</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">🚩</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
+    <div class="flagbox" id="ccFlagBox" hidden><b>🚩 What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">Add</button>`}
 function close(){$('#ccSheet').classList.remove('on');cur=null;const v=$('#ccPane .vid');if(v){v.pause();v.remove()}hush()}
@@ -269,6 +286,10 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccOwnGo'){const v=$('#ccOwn').value.trim();if(!v){$('#ccOwn').focus();return}await pick(v);return}
   if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
   if(b.id==='ccClose'){close();return}
+  if(b.id==='ccFlag'){const f=$('#ccFlagBox');f.hidden=!f.hidden;$('#ccPane').classList.toggle('flagging',!f.hidden);return}
+  if(b.parentElement&&b.parentElement.id==='ccFlagWhy'){for(const x of b.parentElement.children)x.classList.toggle('on',x===b);return}
+  if(b.id==='ccFlagGo'){const why=$('#ccFlagWhy .on');if(!why){$('#ccErr').textContent='Pick what\'s wrong';return}
+    busy=true;try{await API.save(cur.id,{project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'});close();toast('🚩 Flagged');await load()}catch(e){$('#ccErr').textContent=e.message||String(e)}finally{busy=false}return}
   if(b.id==='ccYes'||b.id==='ccNo')await save(b.id==='ccYes'?'Confirm':'Not mine')});
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
   if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
