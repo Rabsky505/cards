@@ -251,7 +251,7 @@ function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===i
     <label class="lbl" for="ccProj">Project</label><input type="text" id="ccProj" list="ccPL" value="${esc(c.project||c.suggest||'')}" placeholder="Project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <input type="hidden" id="ccCat" value="${esc(c.category)}">
     <label class="lbl" for="ccNote">Note</label><input type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Optional">
-    <div class="row"><div style="font-weight:600">Paid a bill</div><label class="sw"><input type="checkbox" id="ccBill"${c.paysBill?' checked':''} aria-label="Paid a bill"><span></span></label></div>
+    <input type="checkbox" id="ccBill" hidden${c.paysBill?' checked':''}>
     <div class="rc" id="ccRc">${rcInner(c)}</div>
     <div class="err" id="ccErr"></div>
     <div class="acts">${shared?'<button class="btn" id="ccClose">Not mine</button><button class="btn pri" id="ccYes">This is mine</button>':'<button class="btn" id="ccNo">Not mine</button><button class="btn pri" id="ccYes">Confirm</button>'}</div>`;
