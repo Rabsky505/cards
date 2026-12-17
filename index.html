@@ -169,10 +169,11 @@ const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,
 const CATS=['Materials','Fuel','Tools','Permits','Meals','Office','Delivery'];
 let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
 function toast(t,undo,label){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?4500:2200)}
-async function load(){try{D=await API.getData();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='';render()}catch(e){const m=String(e.message||e);
+async function load(){try{const nd=await API.getData();for(const j of Q){const c=nd.mine.find(x=>x.id===j.id);if(c)Object.assign(c,j.f)}D=nd;saveCache();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='';safeRender()}catch(e){const m=String(e.message||e);
     if(/NEED_CODE:/.test(m))return gate(m.split('NEED_CODE:')[1].trim());
     if(/NO_LINK/.test(m))return gate('');
-    $('#ccTabs').hidden=true;$('#ccWho').textContent='Sign in';
+    if(/connection|internet/i.test(m)&&D.user&&D.user.name){toast('No connection. Showing your saved list.');return}
+    $('#ccTabs').hidden=true;$('#ccWho').textContent='';
     const msg=m.replace(/^.*?(NO_LINK|LOCKED):\s*/,'');$('#ccList').innerHTML=`<div class="empty"><b>${/LOCKED/.test(m)?'Link locked':/NO_LINK/.test(m)?'Use your personal link':'Can\'t load'}</b>${esc(msg)}</div>`}}
 function gate(masked){$('#ccTabs').hidden=true;$('#ccWho').textContent='';
   $('#ccList').outerHTML=`<div class="gate" id="ccList"><div class="lock">✓</div><h2>Sign in</h2><p id="ccGMsg">${masked?esc(masked):''}</p>
@@ -248,20 +249,26 @@ function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shar
     <div class="err" id="ccErr"></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===id),f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
-  busy=true;$('#ccErr').textContent='';
-  try{await API.save(id,{...f,answer:'Confirm'});close();busy=false;await load();
-    toast('Confirmed',async()=>{try{await API.save(id,{...f,answer:''});await load()}catch(x){toast(x.message||String(x))}})}
-  catch(x){busy=false;$('#ccErr').textContent=x.message||String(x)}}
+  close();commit(id,{...f,answer:'Confirm'},'Confirmed')}
+/* every answer shows instantly; saving happens in the background, one at a time */
+const Q=[];let qRun=false,qTimer=0;
+function apply(id,f){const c=find(id);if(c)Object.assign(c,{project:f.project,category:f.category||'',notes:f.notes||'',paysBill:!!f.paysBill,answer:f.answer});saveCache();render()}
+function commit(id,f,msg){const c=find(id),before=c?{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer}:null;
+  apply(id,f);Q.push({id,f,before});runQ();
+  if(msg)toast(msg,()=>{if(before){apply(id,before);Q.push({id,f:before});runQ()}})}
+async function runQ(){if(qRun)return;qRun=true;
+  while(Q.length){const j=Q[0];try{await API.save(j.id,j.f);Q.shift()}
+    catch(x){Q.shift();if(j.before)apply(j.id,j.before);toast('Didn\'t save, check your connection',()=>commit(j.id,j.f),'Retry')}}
+  qRun=false;clearTimeout(qTimer);qTimer=setTimeout(()=>{if(!Q.length&&!qRun)load()},4000)}
+function safeRender(){if(sw.row||document.querySelector('.swr.hold')){setTimeout(safeRender,400);return}render()}
+function saveCache(){try{localStorage.setItem('cc_d',JSON.stringify(D))}catch(e){}}
 function collapse(row){row.style.height=row.offsetHeight+'px';requestAnimationFrame(()=>row.classList.add('gone'))}
 async function quick(id,answer,row){const c=find(id),shared=D.shared.some(x=>x.id===id);
   if(shared&&answer==='Not mine'){collapse(row);skipped.add(id);setTimeout(render,220);toast('Hidden',()=>{skipped.delete(id);render()});return}
   if(answer==='Confirm'&&!c.project&&c.suggest)c.project=c.suggest;
   if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccProj').insertAdjacentHTML('afterend','<div class="err" style="margin-top:6px">Pick a project</div>');$('#ccProj').focus()},180);return}
-  collapse(row);busy=true;const f={project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill};
-  try{await API.save(id,{...f,answer});busy=false;
-    const undo=shared?null:async()=>{try{await API.save(id,{...f,answer:''});await load();toast('Undone')}catch(x){toast(x.message||String(x))}};
-    toast(answer==='Confirm'?'Confirmed':'Not mine',undo);await load()}
-  catch(x){busy=false;toast(x.message||String(x));await load()}}
+  collapse(row);const f={project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill};
+  setTimeout(()=>commit(id,{...f,answer},answer==='Confirm'?'Confirmed':'Not mine'),200)}
 function find(id){return D.mine.find(c=>c.id===id)||D.shared.find(c=>c.id===id)}
 function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===id);
   $('#ccPane').innerHTML=`<div class="grab"></div>
@@ -289,11 +296,11 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccFlag'){const f=$('#ccFlagBox');f.hidden=!f.hidden;$('#ccPane').classList.toggle('flagging',!f.hidden);return}
   if(b.parentElement&&b.parentElement.id==='ccFlagWhy'){for(const x of b.parentElement.children)x.classList.toggle('on',x===b);return}
   if(b.id==='ccFlagGo'){const why=$('#ccFlagWhy .on');if(!why){$('#ccErr').textContent='Pick what\'s wrong';return}
-    busy=true;try{await API.save(cur.id,{project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'});close();toast('🚩 Flagged');await load()}catch(e){$('#ccErr').textContent=e.message||String(e)}finally{busy=false}return}
+    const id=cur.id,f={project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'};close();commit(id,f,'🚩 Flagged');return}
   if(b.id==='ccYes'||b.id==='ccNo')await save(b.id==='ccYes'?'Confirm':'Not mine')});
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
   if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
-  busy=true;$('#ccErr').textContent='';try{await API.save(cur.id,f);close();toast(answer==='Confirm'?'Confirmed':'Not mine');await load()}catch(e){$('#ccErr').textContent=e.message||String(e)}finally{busy=false}}
+  const id=cur.id;close();commit(id,f,answer==='Confirm'?'Confirmed':'Not mine')}
 $('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur)return;
   const id=cur.id,err=$('#ccErr');err.textContent='';
   try{let blob=file,thumb='';if(file.type.startsWith('image/')){const r=await shrink(file);blob=r.blob;thumb=r.thumb}
@@ -315,7 +322,8 @@ async function shrink(file){const img=await new Promise((ok,no)=>{const i=new Im
   const k=Math.min(1,1600/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.72));const t=document.createElement('canvas'),tk=112/Math.max(cv.width,cv.height);t.width=Math.round(cv.width*tk);t.height=Math.round(cv.height*tk);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);
   return {blob,thumb:t.toDataURL('image/jpeg',.7)}}
-window.ccReload=load;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+function boot(){try{const d=JSON.parse(localStorage.getItem('cc_d')||'null');if(d&&d.mine&&d.user&&d.user.name){D=d;$('#ccTabs').hidden=false;render()}}catch(e){}load()}
+window.ccReload=load;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 }
 </script>
 
