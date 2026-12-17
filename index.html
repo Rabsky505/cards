@@ -115,6 +115,8 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 #cc .flagbox .chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font-weight:600;cursor:pointer;min-height:40px}
 #cc .flagbox .chips button.on{background:var(--bad);border-color:var(--bad);color:#fff}
 #cc .tag.fl{background:#ffd9d9;color:#8a1010}
+#cc:has(#ccSheet.on) .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top,0px))}
+#cc .rcq{display:grid;gap:10px;margin-top:6px}#cc .rcq .btn{width:100%;min-height:52px;font-size:17px}
 #ccPane.flagging .rc,#ccPane.flagging .nt,#ccPane.flagging .pj{display:none}
 #ccPane.flagging .acts{margin-top:12px}
 #cc .swr .bg small{font-size:16px;margin:0 8px}
@@ -217,7 +219,7 @@ function help(){const G=window.CC_GUIDE||{};const media=G.type==='video'?`<div c
 let peeked=(()=>{try{return localStorage.getItem('cc_swiped')==='1'}catch(e){return false}})();
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
 function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.answer==='Flag'?'<span class="tag fl"><b>!</b> '+esc(c.category||'Flagged')+'</span>':'';
-  const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
+  const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl&&c.receiptUrl!=='NONE'?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
   return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr${!peeked&&c===todo()[0]&&tab==='todo'?' peek':''}" data-id="${esc(c.id)}"><div class="bg ok">✓<small>Confirm</small></div><div class="bg no"><small>Not mine</small>✕</div>${btn}</div>`}
 function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
   t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=true;
@@ -243,6 +245,11 @@ function swEnd(e){clearTimeout(sw.t);if(!sw.row||e.pointerId!==sw.id)return;cons
   ch.style.transform=`translateX(${sw.w}px)`;quick(row.dataset.id,'Confirm',row)}
 el.addEventListener('pointerup',swEnd);el.addEventListener('pointercancel',swEnd)}
 bindList();
+function askRc(id){const c=find(id);if(!c||c.receiptUrl)return;setTimeout(()=>{if($('#ccSheet').classList.contains('on'))return;cur={...c};
+  $('#ccPane').innerHTML=`<div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
+    <div class="lbl" style="margin-top:12px">Receipt?</div>
+    <div class="rcq"><button class="btn pri" type="button" id="ccSnap">📷 Attach now</button><button class="btn" type="button" id="ccLater">Later</button><button class="btn" type="button" id="ccNoRc">No receipt</button></div><div class="err" id="ccErr"></div>`;
+  $('#ccSheet').classList.add('on')},350)}
 function whose(id){const c=find(id);if(!c)return;cur={...c};const U=(D.users||[]);
   $('#ccPane').innerHTML=`<div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
     <div class="lbl" style="margin-top:12px">Whose is it?</div>
@@ -259,13 +266,13 @@ function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shar
     <div class="err" id="ccErr"></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===id),f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
-  close();commit(id,{...f,answer:'Confirm'},'Confirmed')}
+  close();commit(id,{...f,answer:'Confirm'},'Confirmed');askRc(id)}
 /* every answer shows instantly; saving happens in the background, one at a time */
 const Q=[];let qRun=false,qTimer=0;
 function apply(id,f){const c=find(id);if(c&&f.toUser){D.mine=D.mine.filter(x=>x.id!==id);saveCache();render();return}if(c)Object.assign(c,{project:f.project,category:f.category||'',notes:f.notes||'',paysBill:!!f.paysBill,answer:f.answer});saveCache();render()}
 function commit(id,f,msg){const c=find(id),before=c?{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer}:null;
   apply(id,f);Q.push({id,f,before});runQ();
-  if(msg)toast(msg,()=>{if(before){apply(id,before);Q.push({id,f:before});runQ()}})}
+  if(msg)toast(msg,()=>{if(cur&&cur.id===id&&$('#ccSheet').classList.contains('on'))close();if(before){apply(id,before);Q.push({id,f:before});runQ()}})}
 async function runQ(){if(qRun)return;qRun=true;
   while(Q.length){const j=Q[0];try{await API.save(j.id,j.f);Q.shift()}
     catch(x){Q.shift();if(j.before)apply(j.id,j.before);toast('Didn\'t save, check your connection',()=>commit(j.id,j.f),'Retry')}}
@@ -278,7 +285,7 @@ async function quick(id,answer,row){const c=find(id),shared=D.shared.some(x=>x.i
   if(answer==='Confirm'&&!c.project&&c.suggest)c.project=c.suggest;
   if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccProj').insertAdjacentHTML('afterend','<div class="err" style="margin-top:6px">Pick a project</div>');$('#ccProj').focus()},180);return}
   collapse(row);const f={project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill};
-  setTimeout(()=>commit(id,{...f,answer},answer==='Confirm'?'Confirmed':'Not mine'),200)}
+  setTimeout(()=>{commit(id,{...f,answer},answer==='Confirm'?'Confirmed':'Not mine');if(answer==='Confirm')askRc(id)},200)}
 function find(id){return D.mine.find(c=>c.id===id)||D.shared.find(c=>c.id===id)}
 function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===id);
   $('#ccPane').innerHTML=`<div class="grab"></div>
@@ -292,7 +299,7 @@ function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===i
     <div class="acts three"><button class="btn no" id="ccNo">✕ Not mine</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">!</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
     <div class="flagbox" id="ccFlagBox" hidden><b><span style="color:var(--bad)">!</span> What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
-function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">Add</button>`}
+function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;if(c.receiptUrl==='NONE')return `<div class="t"><b>No receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add</button>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add receipt</button>`}
 function close(){$('#ccSheet').classList.remove('on');cur=null;const v=$('#ccPane .vid');if(v){v.pause();v.remove()}hush()}
 $('#ccSheet').addEventListener('click',e=>{if(e.target.id==='ccSheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
@@ -303,6 +310,8 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccOwnGo'){const v=$('#ccOwn').value.trim();if(!v){$('#ccOwn').focus();return}await pick(v);return}
   if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
   if(b.id==='ccClose'){close();return}
+  if(b.id==='ccLater'){close();return}
+  if(b.id==='ccNoRc'){const id=cur.id,c=find(id);close();if(c){c.receiptUrl='NONE';saveCache();render()}API.save(id,{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer,noReceipt:true}).catch(()=>toast('Didn\'t save, check your connection'));toast('No receipt noted');return}
   if(b.dataset.to){const u=(D.users||[]).find(x=>x.email===b.dataset.to);notMine({toUser:b.dataset.to},'Sent to '+(u?u.name.split(' ')[0]:'them'));return}
   if(b.id==='ccWhoGo'){const v=$('#ccWhoName').value.trim();if(!v){$('#ccWhoName').focus();return}notMine({notes:'Belongs to: '+v},'Sent to AP');return}
   if(b.id==='ccWhoNo'){notMine({},'Not mine');return}
@@ -314,15 +323,15 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccYes')await save('Confirm')});
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
   if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
-  const id=cur.id;close();commit(id,f,answer==='Confirm'?'Confirmed':'Not mine')}
+  const id=cur.id;close();commit(id,f,answer==='Confirm'?'Confirmed':'Not mine');if(answer==='Confirm')askRc(id)}
 $('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur)return;
   const id=cur.id,err=$('#ccErr');err.textContent='';
   try{let blob=file,thumb='';if(file.type.startsWith('image/')){const r=await shrink(file);blob=r.blob;thumb=r.thumb}
     const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
     const name=file.name.replace(/\.\w+$/,'')+(blob.type==='image/jpeg'?'.jpg':file.name.match(/\.\w+$/)?.[0]||'');
-    sendRc(id,name,blob.type||file.type,b64,thumb)}catch(x){err.textContent=x.message||String(x)}});
+    sendRc(id,name,blob.type||file.type,b64,thumb);if(!$('#ccRc'))close()}catch(x){err.textContent=x.message||String(x)}});
 const pend={};
-function setRc(id,url,thumb){const c=find(id);if(c){c.receiptUrl=url;c.thumb=thumb}if(cur&&cur.id===id){cur.receiptUrl=url;cur.thumb=thumb;$('#ccRc').innerHTML=rcInner(cur)}render()}
+function setRc(id,url,thumb){const c=find(id);if(c){c.receiptUrl=url;c.thumb=thumb}if(cur&&cur.id===id){cur.receiptUrl=url;cur.thumb=thumb;if($('#ccRc'))$('#ccRc').innerHTML=rcInner(cur)}render()}
 function sendRc(id,name,mime,b64,thumb){pend[id]={thumb};setRc(id,'pending',thumb);
   API.upload(id,name,mime,b64,thumb).then(url=>{delete pend[id];setRc(id,url,thumb);toast('Receipt saved')})
     .catch(x=>{delete pend[id];setRc(id,'',thumb);toast('Upload failed',()=>sendRc(id,name,mime,b64,thumb),'Retry')})}
