@@ -23,8 +23,13 @@ function ccRun(fn){var a=[].slice.call(arguments,1),body=JSON.stringify({fn:fn,a
   return go().catch(function(){return new Promise(function(r){setTimeout(r,800)}).then(go)})
     .then(function(r){if(!r.ok)throw new Error('Could not reach the server. Check your connection and try again.');return r.json()},function(){throw new Error('No connection. Check your internet and try again.')})
     .then(function(j){if(!j.ok)throw new Error(j.error);return j.data})}
-var API={getData:function(){return ccRun('getData',ccAuth())},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},receipt:function(id){return ccRun('getReceipt',ccAuth(),id)},log:function(m){return ccRun('logErr',m)},
+var API={getData:function(){return ccRun('getData',ccAuth())},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},receipt:function(id){return ccRun('receiptTicket',ccAuth(),id).then(ccRcLoad).catch(function(e){if(/own charges|No receipt/.test(e.message))throw e;return ccRun('getReceipt',ccAuth(),id)})},log:function(m){return ccRun('logErr',m)},
   startSignIn:function(w){return ccRun('startSignIn',w||CC_KEY)},verify:function(code,w){return ccRun('verifySignIn',w||CC_KEY,code).then(function(t){ccStore('cc_s',t);return true})}};
+function ccRcLoad(t){return new Promise(function(ok,no){var n='ccRc'+Date.now(),s=document.createElement('script'),tm;
+  function done(){clearTimeout(tm);try{delete window[n]}catch(e){window[n]=undefined}s.remove()}
+  window[n]=function(r){done();if(r&&r.b64)ok(r);else no(new Error(r&&r.error||'Could not load the receipt.'))};
+  s.onerror=function(){done();no(new Error('Receipt download failed.'))};tm=setTimeout(function(){done();no(new Error('Receipt took too long.'))},60000);
+  s.src='https://script.google.com/macros/s/AKfycbwZXtEUQfe4nomOAmNb8EzQbTIHRy7jYeH45kxrUtKzWuUBFklS9HqyNdE1Q3z6oFZ9/exec?rc='+encodeURIComponent(t)+'&cb='+n;document.head.appendChild(s)})}
 if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(ccHad&&!window.ccReloaded){window.ccReloaded=1;location.reload()}});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){})})}
 </script>
 <style>
