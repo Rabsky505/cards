@@ -255,9 +255,14 @@ el.addEventListener('contextmenu',e=>{if(e.target.closest('.swr'))e.preventDefau
 el.addEventListener('pointermove',e=>{if(!sw.row||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
   if(!sw.mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;clearTimeout(sw.t);sw.mode=Math.abs(dx)>Math.abs(dy)?'x':'y';if(sw.mode==='x'){sw.row.classList.add('drag');try{sw.row.setPointerCapture(e.pointerId)}catch(_){}}}
   if(sw.mode!=='x')return;e.preventDefault();sw.dx=dx;sw.row.querySelector('.ch').style.transform=`translateX(${dx}px)`;sw.row.classList.toggle('r',dx>0);sw.row.classList.toggle('l',dx<0)});
+// computer trackpad: a sideways two-finger swipe works like a finger swipe
+el.addEventListener('wheel',e=>{const row=e.target.closest('.swr');if(!row||busy||D.viewing||sw.row&&sw.row!==row)return;
+  if(!sw.wheel){if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)||Math.abs(e.deltaX)<2)return;Object.assign(sw,{row,x:0,y:0,dx:0,mode:'x',id:'wheel',w:row.offsetWidth,wheel:true});row.classList.add('drag')}
+  e.preventDefault();sw.dx=Math.max(-sw.w,Math.min(sw.w,sw.dx-e.deltaX));const ch=row.querySelector('.ch');ch.style.transform=`translateX(${sw.dx}px)`;row.classList.toggle('r',sw.dx>0);row.classList.toggle('l',sw.dx<0);
+  clearTimeout(sw.wt);sw.wt=setTimeout(()=>{sw.wheel=false;swEnd({pointerId:'wheel'})},140)},{passive:false});
 function swEnd(e){clearTimeout(sw.t);if(!sw.row||e.pointerId!==sw.id)return;const row=sw.row,dx=sw.dx,ch=row.querySelector('.ch');row.classList.remove('drag');sw.row=null;
   if(sw.mode!=='x')return;sw.justSwiped=true;if(!peeked){peeked=true;try{localStorage.setItem('cc_swiped','1')}catch(e){}}setTimeout(()=>sw.justSwiped=false,350);
-  if(Math.abs(dx)<sw.w*0.33){ch.style.transform='';row.classList.remove('r','l');return}
+  if(Math.abs(dx)<Math.min(sw.w*0.33,120)){ch.style.transform='';row.classList.remove('r','l');return}
   if(dx<0){ch.style.transform='';row.classList.remove('r','l');whose(row.dataset.id);return}
   ch.style.transform=`translateX(${sw.w}px)`;quick(row.dataset.id,'Confirm',row)}
 el.addEventListener('pointerup',swEnd);el.addEventListener('pointercancel',swEnd)}
