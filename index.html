@@ -40,6 +40,7 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 #cc button,#cc input,#cc select,#cc textarea{font:inherit;color:inherit}
 #cc .hd{background:var(--sky);color:#10223a;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0}
 #cc .hd h1{font:600 24px/1.1 Outfit,Inter,sans-serif;margin:0}
+#cc .memo{font-size:11.5px;line-height:1.3;color:var(--mute);word-break:break-word;margin:1px 0 2px;letter-spacing:.2px}
 #cc .hd p{margin:0 0 8px;min-height:0;font-size:14px;color:#1d3d5c}
 #cc #ccAs{width:auto;display:inline-block;font:inherit;font-size:14px;font-weight:600;padding:6px 10px;border-radius:10px;border:1px solid rgba(16,34,58,.2);background:#fff;color:#10223a;max-width:70%}
 #cc .hd .ro{margin-left:8px;font-size:12px;font-weight:700;background:#10223a;color:#fff;padding:3px 8px;border-radius:8px}
@@ -179,7 +180,7 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>(n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const nice=d=>{const w=String(d||'').replace(/[#*].*$/,'').replace(/\b\d{3,}\b.*$/,'').trim().toLowerCase().split(/\s+/).slice(0,3).join(' ');return w.replace(/\b\w/g,c=>c.toUpperCase())||String(d)};
+const nice=d=>{const w=String(d||'').replace(/^(SQ|TST|SP|PP|PAYPAL|DD|IN|PY|EB|GOOGLE|FS)\s*\*\s*/i,'').replace(/[#*].*$/,'').replace(/\b\d{3,}\b.*$/,'').trim().toLowerCase().split(/\s+/).slice(0,3).join(' ');return w.replace(/\b\w/g,c=>c.toUpperCase())||String(d)};
 const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
 const CATS=['Materials','Fuel','Tools','Permits','Meals','Office','Delivery'];
 let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
@@ -306,7 +307,7 @@ async function quick(id,answer,row){const c=find(id),shared=D.shared.some(x=>x.i
 function find(id){return D.mine.find(c=>c.id===id)||D.shared.find(c=>c.id===id)}
 function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===id);
   $('#ccPane').innerHTML=`<div class="grab"></div>
-    <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
+    <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div class="memo">Bank: ${esc(c.merchant)}</div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
     <label class="lbl pj" for="ccProj">Project</label><input class="pj" type="text" id="ccProj" list="ccPL" value="${esc(c.project||c.suggest||'')}" placeholder="Project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <input type="hidden" id="ccCat" value="${esc(c.category)}">
     <label class="lbl nt" for="ccNote">Note</label><input class="nt" type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Optional">
