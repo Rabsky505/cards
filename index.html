@@ -23,7 +23,7 @@ function ccRun(fn){var a=[].slice.call(arguments,1),body=JSON.stringify({fn:fn,a
   return go().catch(function(){return new Promise(function(r){setTimeout(r,800)}).then(go)})
     .then(function(r){if(!r.ok)throw new Error('Could not reach the server. Check your connection and try again.');return r.json()},function(){throw new Error('No connection. Check your internet and try again.')})
     .then(function(j){if(!j.ok)throw new Error(j.error);return j.data})}
-var API={getData:function(){return ccRun('getData',ccAuth())},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},receipt:function(id){return ccRun('receiptTicket',ccAuth(),id).then(ccRcLoad).catch(function(e){if(/own charges|No receipt/.test(e.message))throw e;return ccRun('getReceipt',ccAuth(),id)})},log:function(m){return ccRun('logErr',m)},
+var API={getData:function(a){return ccRun('getData',ccAuth(),a||'')},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},receipt:function(id){return ccRun('receiptTicket',ccAuth(),id).then(ccRcLoad).catch(function(e){if(/own charges|No receipt/.test(e.message))throw e;return ccRun('getReceipt',ccAuth(),id)})},log:function(m){return ccRun('logErr',m)},
   startSignIn:function(w){return ccRun('startSignIn',w||CC_KEY)},verify:function(code,w){return ccRun('verifySignIn',w||CC_KEY,code).then(function(t){ccStore('cc_s',t);return true})}};
 function ccRcLoad(t){return new Promise(function(ok,no){var n='ccRc'+Date.now(),s=document.createElement('script'),tm;
   function done(){clearTimeout(tm);try{delete window[n]}catch(e){window[n]=undefined}s.remove()}
@@ -41,6 +41,8 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 #cc .hd{background:var(--sky);color:#10223a;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0}
 #cc .hd h1{font:600 24px/1.1 Outfit,Inter,sans-serif;margin:0}
 #cc .hd p{margin:0 0 8px;min-height:0;font-size:14px;color:#1d3d5c}
+#cc #ccAs{width:auto;display:inline-block;font:inherit;font-size:14px;font-weight:600;padding:6px 10px;border-radius:10px;border:1px solid rgba(16,34,58,.2);background:#fff;color:#10223a;max-width:70%}
+#cc .hd .ro{margin-left:8px;font-size:12px;font-weight:700;background:#10223a;color:#fff;padding:3px 8px;border-radius:8px}
 #cc .tabs{display:flex;gap:4px}
 #cc .tabs button{flex:1;border:0;background:transparent;padding:10px 4px 12px;font-weight:600;font-size:14px;color:#1d3d5c;border-bottom:3px solid transparent;cursor:pointer}
 #cc .tabs button[aria-selected=true]{color:#10223a;border-color:#10223a}
@@ -182,7 +184,7 @@ const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,
 const CATS=['Materials','Fuel','Tools','Permits','Meals','Office','Delivery'];
 let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
 function toast(t,undo,label){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?4500:2200)}
-async function load(){try{const nd=await API.getData();for(const j of Q){const c=nd.mine.find(x=>x.id===j.id);if(c)Object.assign(c,j.f)}D=nd;saveCache();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;$('#ccWho').textContent='';safeRender()}catch(e){const m=String(e.message||e);
+async function load(){try{const nd=await API.getData(AS);for(const j of Q){const c=nd.mine.find(x=>x.id===j.id);if(c)Object.assign(c,j.f)}D=nd;saveCache();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;who();safeRender()}catch(e){const m=String(e.message||e);
     if(/NEED_CODE:/.test(m))return gate(m.split('NEED_CODE:')[1].trim());
     if(/NO_LINK/.test(m))return gate('');
     if(/connection|internet/i.test(m)&&D.user&&D.user.name){toast('No connection. Showing your saved list.');return}
@@ -231,6 +233,10 @@ const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
 function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.answer==='Flag'?'<span class="tag fl"><b>!</b> '+esc(c.category||'Flagged')+'</span>':'';
   const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl&&c.receiptUrl!=='NONE'?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
   return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr${!peeked&&c===todo()[0]&&tab==='todo'?' peek':''}" data-id="${esc(c.id)}"><div class="bg ok">✓<small>Confirm</small></div><div class="bg no"><small>Not mine</small>✕</div>${btn}</div>`}
+let AS=(()=>{try{return localStorage.getItem('cc_as')||''}catch(e){return ''}})();
+function who(){const w=$('#ccWho');if(!D.admin){w.textContent='';return}
+  w.innerHTML=`<select id="ccAs" aria-label="See a person's phone"><option value="">👁 My phone</option>${D.admin.people.map(p=>`<option value="${esc(p.email)}"${p.email===AS?' selected':''}>👁 ${esc(p.name)}</option>`).join('')}</select>${D.viewing?'<span class="ro">View only</span>':''}`;
+  $('#ccAs').onchange=e=>{AS=e.target.value;try{localStorage.setItem('cc_as',AS)}catch(x){}D.mine=[];D.viewing='';render();toast('Loading…');load()}}
 function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
   t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=true;
   for(const b of t)b.setAttribute('aria-selected',b.dataset.t===tab);
@@ -243,7 +249,7 @@ $('#ccTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(
 function bindList(){const el=$('#ccList');
 el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){tipStore(true);instEvt=null;render()}});return}tipStore(true);if(tb.dataset.tip==='video')help();render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
 /* swipe: right = confirm / mine, left = not mine */
-el.addEventListener('pointerdown',e=>{const row=e.target.closest('.swr');if(!row||busy||e.button>0)return;Object.assign(sw,{row,x:e.clientX,y:e.clientY,dx:0,mode:'',id:e.pointerId,w:row.offsetWidth});clearTimeout(sw.t);sw.t=setTimeout(()=>{if(sw.row!==row||sw.mode)return;sw.row=null;row.classList.add('hold');sw.justSwiped=true;setTimeout(()=>{sw.justSwiped=false;row.classList.remove('hold')},400);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}whose(row.dataset.id)},500)});
+el.addEventListener('pointerdown',e=>{const row=e.target.closest('.swr');if(!row||busy||e.button>0||D.viewing)return;Object.assign(sw,{row,x:e.clientX,y:e.clientY,dx:0,mode:'',id:e.pointerId,w:row.offsetWidth});clearTimeout(sw.t);sw.t=setTimeout(()=>{if(sw.row!==row||sw.mode)return;sw.row=null;row.classList.add('hold');sw.justSwiped=true;setTimeout(()=>{sw.justSwiped=false;row.classList.remove('hold')},400);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}whose(row.dataset.id)},500)});
 el.addEventListener('contextmenu',e=>{if(e.target.closest('.swr'))e.preventDefault()});
 el.addEventListener('pointermove',e=>{if(!sw.row||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
   if(!sw.mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;clearTimeout(sw.t);sw.mode=Math.abs(dx)>Math.abs(dy)?'x':'y';if(sw.mode==='x'){sw.row.classList.add('drag');try{sw.row.setPointerCapture(e.pointerId)}catch(_){}}}
@@ -280,7 +286,8 @@ async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===
 /* every answer shows instantly; saving happens in the background, one at a time */
 const Q=[];let qRun=false,qTimer=0;
 function apply(id,f){const c=find(id);if(c&&f.toUser){D.mine=D.mine.filter(x=>x.id!==id);saveCache();render();return}if(c)Object.assign(c,{project:f.project,category:f.category||'',notes:f.notes||'',paysBill:!!f.paysBill,answer:f.answer});saveCache();render()}
-function commit(id,f,msg){const c=find(id),before=c?{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer}:null;
+function ro(){if(!D.viewing)return false;toast('View only: you are seeing '+D.viewing.split(' ')[0]+'\'s phone');render();return true}
+function commit(id,f,msg){if(ro())return;const c=find(id),before=c?{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer}:null;
   apply(id,f);Q.push({id,f,before});runQ();
   if(msg)toast(msg,()=>{if(cur&&cur.id===id&&$('#ccSheet').classList.contains('on'))close();if(before){apply(id,before);Q.push({id,f:before});runQ()}})}
 async function runQ(){if(qRun)return;qRun=true;
@@ -321,7 +328,7 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
   if(b.id==='ccClose'){close();return}
   if(b.id==='ccLater'){close();return}
-  if(b.id==='ccNoRc'){const id=cur.id,c=find(id);close();if(c){c.receiptUrl='NONE';saveCache();render()}API.save(id,{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer,noReceipt:true}).catch(()=>toast('Didn\'t save, check your connection'));toast('No receipt noted');return}
+  if(b.id==='ccNoRc'){if(ro()){close();return}const id=cur.id,c=find(id);close();if(c){c.receiptUrl='NONE';saveCache();render()}API.save(id,{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer,noReceipt:true}).catch(()=>toast('Didn\'t save, check your connection'));toast('No receipt noted');return}
   if(b.dataset.to){const u=(D.users||[]).find(x=>x.email===b.dataset.to);notMine({toUser:b.dataset.to},'Sent to '+(u?u.name.split(' ')[0]:'them'));return}
   if(b.id==='ccWhoGo'){const v=$('#ccWhoName').value.trim();if(!v){$('#ccWhoName').focus();return}notMine({notes:'Belongs to: '+v},'Sent to AP');return}
   if(b.id==='ccWhoNo'){notMine({},'Not mine');return}
@@ -334,7 +341,7 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
   if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
   const id=cur.id;close();commit(id,f,answer==='Confirm'?'Confirmed':'Not mine');if(answer==='Confirm')askRc(id)}
-$('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur)return;
+$('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur||ro())return;
   const id=cur.id,err=$('#ccErr');err.textContent='';
   try{let blob=file,thumb='';if(file.type.startsWith('image/')){const r=await shrink(file);blob=r.blob;thumb=r.thumb}
     const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
