@@ -13,7 +13,6 @@
 <style>html,body{margin:0;height:100%;background:#4fb3e8;overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}</style></head>
 <body>
 <script>
-var CC_GUIDE={type:'video',src:'https://drive.google.com/uc?export=download&id=1MtN3n9CQx1SPliz_oOF_rYJE5r6RxG41'};
 function ccStore(n,v){try{if(v===undefined)return localStorage.getItem(n)||'';if(v===null)localStorage.removeItem(n);else localStorage.setItem(n,v)}catch(e){return ''}}
 var CC_KEY=(new URLSearchParams(location.search).get('k')||'').replace(/[^A-Za-z0-9_-]/g,'');
 if(CC_KEY){ccStore('cc_k',CC_KEY);history.replaceState(null,'',location.pathname)}else CC_KEY=ccStore('cc_k');
@@ -155,19 +154,12 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 #cc .tip .row2{display:flex;gap:8px;flex-wrap:wrap}
 #cc .tip button{min-height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;padding:0 14px;cursor:pointer}
 #cc .tip button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
-#cc .vid{width:100%;aspect-ratio:390/914;max-height:62vh;border:0;border-radius:14px;background:#10223a;display:block;margin-top:10px}
-#cc .vwrap{position:relative;margin-top:10px}
-#cc .vwrap .vid{margin-top:0}
-#cc .vplay{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;border:0;border-radius:14px;background:rgba(16,34,58,.55);color:#fff;font:600 17px Outfit,Inter,sans-serif;cursor:pointer}
-#cc .vplay span{width:68px;height:68px;border-radius:50%;background:var(--org);display:grid;place-items:center;font-size:26px;color:#10223a}
-#cc .vbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--mute)}
-#cc .vbar button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-weight:600;cursor:pointer}
 #cc .load{display:grid;place-items:center;flex:1;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){#cc *{animation:none!important;transition:none!important}}
 </style>
 <div id="cc">
   <div class="hd"><h1>Card charges</h1><p id="ccWho">Loading…</p>
-    <div class="tabs" role="tablist" id="ccTabs"><button role="tab" data-t="todo" aria-selected="true">To do</button><button role="tab" data-t="main" aria-selected="false">Main card</button><button role="tab" data-t="done" aria-selected="false">Done</button></div></div>
+    <div class="tabs" role="tablist" id="ccTabs"><button role="tab" data-t="todo" aria-selected="true">To do</button><button role="tab" data-t="done" aria-selected="false">Done</button></div></div>
   <div class="list" id="ccList"><div class="load">Loading your charges…</div></div>
   <div class="foot">Built by Chaim Breuer</div>
   <div class="viewer" id="ccViewer"></div>
@@ -182,7 +174,6 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const money=n=>(n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const nice=d=>{const w=String(d||'').replace(/^(SQ|TST|SP|PP|PAYPAL|DD|IN|PY|EB|GOOGLE|FS)\s*\*\s*/i,'').replace(/[#*].*$/,'').replace(/\b\d{3,}\b.*$/,'').trim().toLowerCase().split(/\s+/).slice(0,3).join(' ');return w.replace(/\b\w/g,c=>c.toUpperCase())||String(d)};
 const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
-const CATS=['Materials','Fuel','Tools','Permits','Meals','Office','Delivery'];
 let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
 function toast(t,undo,label){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?4500:2200)}
 async function load(){try{const nd=await API.getData(AS);for(const j of Q){const c=nd.mine.find(x=>x.id===j.id);if(c)Object.assign(c,j.f)}D=nd;saveCache();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;who();safeRender()}catch(e){const m=String(e.message||e);
@@ -207,27 +198,6 @@ function gate(masked){$('#ccTabs').hidden=true;$('#ccWho').textContent='';
   $('#ccVerify').onclick=go;$('#ccCode').addEventListener('input',e=>{if(e.target.value.replace(/\D/g,'').length===6)go()})}
 const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;let instEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;try{if(D.user&&D.user.name&&!document.querySelector('#ccList.gate'))render()}catch(x){}});
-const OS=/iphone|ipad|ipod/i.test(navigator.userAgent)?'ios':/android/i.test(navigator.userAgent)?'android':'other';
-function homeSteps(){return OS==='ios'?'<li>Open this page in <b>Safari</b></li><li>Tap the <b>Share</b> button (square with an arrow)</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li>':OS==='android'?'<li>Open this page in <b>Chrome</b></li><li>Tap the <b>⋮</b> menu at the top right</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>)</li>':'<li>On your phone, open the link from your email</li><li>iPhone: Safari → Share → <b>Add to Home Screen</b></li><li>Android: Chrome → ⋮ → <b>Add to Home screen</b></li>'}
-function tipStore(v){try{if(v)localStorage.setItem('cc_tip','1');return localStorage.getItem('cc_tip')==='1'}catch(e){return false}}
-const NARR=[[0.3,'Here are your card charges for the week.'],[3.0,'To confirm a charge, just swipe it to the right.'],[7.0,"If a charge isn't yours, swipe it to the left."],[10.9,'Hold a charge for a second to pick its project.'],[15.2,'Then tap Confirm.'],[17.8,'Tap a charge to add a category, a note, or a receipt.'],[24.2,"Snap a photo of the receipt, and it's saved for you."],[30.1,'On the main card tab, claim the charges you made.'],[36.3,"Done shows everything you've confirmed."],[39.8,"That's it. Swipe, hold, and snap."]];
-const SS=window.speechSynthesis||null;let voiceOn=true,nIdx=-1,vox=null;
-function pickVoice(){if(!SS)return null;const v=SS.getVoices().filter(x=>/^en(-|_)?/i.test(x.lang));return v.find(x=>/samantha|aria|jenny|google us english|zira|karen|moira/i.test(x.name))||v.find(x=>/en-us/i.test(x.lang))||v[0]||null}
-function say(t){if(!SS||!voiceOn)return;try{SS.cancel();const u=new SpeechSynthesisUtterance(t);vox=vox||pickVoice();if(vox)u.voice=vox;u.lang=vox?vox.lang:'en-US';u.rate=1.05;SS.speak(u)}catch(e){}}
-function hush(){try{SS&&SS.cancel()}catch(e){}}
-function wireVideo(){const v=$('#ccVid');if(!v)return;const pb=$('#ccVplay'),vt=$('#ccVoice');nIdx=-1;
-  if(!SS&&vt)vt.hidden=true;
-  pb.onclick=()=>{if(SS){try{SS.cancel();SS.speak(new SpeechSynthesisUtterance(' '))}catch(e){}}pb.hidden=true;v.currentTime=0;nIdx=-1;v.play().catch(()=>{pb.hidden=false})};
-  v.addEventListener('timeupdate',()=>{const t=v.currentTime;let i=-1;for(let k=0;k<NARR.length;k++)if(NARR[k][0]<=t)i=k;if(i!==nIdx){const fwd=i===nIdx+1;nIdx=i;if(i>=0&&fwd&&!v.paused)say(NARR[i][1])}});
-  v.addEventListener('seeking',()=>{hush();nIdx=-1});v.addEventListener('pause',hush);v.addEventListener('ended',()=>{hush();pb.hidden=false;pb.querySelector('b').textContent='Watch again'});
-  if(vt)vt.onclick=()=>{voiceOn=!voiceOn;vt.textContent=voiceOn?'🔊 Voice on':'🔇 Voice off';if(!voiceOn)hush()};
-  if(SS&&SS.onvoiceschanged!==undefined)SS.onvoiceschanged=()=>{vox=pickVoice()}}
-function help(){const G=window.CC_GUIDE||{};const media=G.type==='video'?`<div class="vwrap"><video class="vid" id="ccVid" src="${esc(G.src)}" controls playsinline preload="metadata"></video><button class="vplay" id="ccVplay" type="button"><span>▶</span><b>Play with voice</b></button></div><div class="vbar"><span>About 40 seconds</span><button type="button" id="ccVoice">🔊 Voice on</button></div>`:G.src?`<iframe class="vid" src="${esc(G.src)}" allow="autoplay" allowfullscreen title="How the app works"></iframe>`:'';
-  $('#ccPane').innerHTML=`<div class="grab"></div><b style="font:600 20px Outfit,Inter,sans-serif">How it works</b>${media}
-    <ul style="margin:12px 0 0;padding-left:20px;color:var(--mute);font-size:14px"><li><b>Swipe right</b> to confirm, <b>left</b> if it's not yours</li><li><b>Hold</b> a charge to pick its project</li><li><b>Tap</b> a charge to add a note or a receipt photo</li><li><b>Main card</b>: claim the charges you made</li></ul>
-    <div class="tip" style="margin-top:14px"><b>Add it to your home screen</b><ol>${homeSteps()}</ol></div>
-    <button class="btn" type="button" id="ccClose" style="width:100%">Close</button>`;
-  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on');wireVideo()}
 
 let peeked=(()=>{try{return localStorage.getItem('cc_swiped')==='1'}catch(e){return false}})();
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
@@ -238,17 +208,17 @@ let AS=(()=>{try{return localStorage.getItem('cc_as')||''}catch(e){return ''}})(
 function who(){const w=$('#ccWho');if(!D.admin){w.textContent='';return}
   w.innerHTML=`<select id="ccAs" aria-label="See a person's phone"><option value="">👁 My phone</option>${D.admin.people.map(p=>`<option value="${esc(p.email)}"${p.email===AS?' selected':''}>👁 ${esc(p.name)}</option>`).join('')}</select>${D.viewing?'<span class="ro">View only</span>':''}`;
   $('#ccAs').onchange=e=>{AS=e.target.value;try{localStorage.setItem('cc_as',AS)}catch(x){}D.mine=[];D.viewing='';render();toast('Loading…');load()}}
-function render(){const t=$('#ccTabs').children;const n=[todo().length,D.shared.filter(c=>!skipped.has(c.id)).length];
-  t[0].innerHTML='To do'+(n[0]?`<b>${n[0]}</b>`:'');t[1].innerHTML='Main card'+(n[1]?`<b>${n[1]}</b>`:'');t[1].hidden=true;
+function render(){const t=$('#ccTabs').children;const n=todo().length;
+  t[0].innerHTML='To do'+(n?`<b>${n}</b>`:'');
   for(const b of t)b.setAttribute('aria-selected',b.dataset.t===tab);
-  const L=tab==='todo'?todo():tab==='main'?D.shared.filter(c=>!skipped.has(c.id)):done();
-  const msg={todo:['All done',''],main:['',''],done:['Nothing yet','']}[tab];
+  const L=tab==='todo'?todo():done();
+  const msg={todo:['All done',''],done:['Nothing yet','']}[tab];
   const hint='';
   const tip=!STANDALONE&&instEvt?'<div class="tip" id="ccTip"><div class="row2"><button class="pri" type="button" data-tip="install">Install app</button></div></div>':'';
   $('#ccList').innerHTML=tip+hint+(L.length?L.map(card).join(''):`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`)}
 $('#ccTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;render();$('#ccList').scrollTop=0});
 function bindList(){const el=$('#ccList');
-el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){tipStore(true);instEvt=null;render()}});return}tipStore(true);if(tb.dataset.tip==='video')help();render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
+el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){instEvt=null;render()}});return}render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
 /* swipe: right = confirm / mine, left = not mine */
 el.addEventListener('pointerdown',e=>{const row=e.target.closest('.swr');if(!row||busy||e.button>0||D.viewing)return;Object.assign(sw,{row,x:e.clientX,y:e.clientY,dx:0,mode:'',id:e.pointerId,w:row.offsetWidth});clearTimeout(sw.t);sw.t=setTimeout(()=>{if(sw.row!==row||sw.mode)return;sw.row=null;row.classList.add('hold');sw.justSwiped=true;setTimeout(()=>{sw.justSwiped=false;row.classList.remove('hold')},400);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}whose(row.dataset.id)},500)});
 el.addEventListener('contextmenu',e=>{if(e.target.closest('.swr'))e.preventDefault()});
@@ -280,14 +250,14 @@ function whose(id){const c=find(id);if(!c)return;cur={...c};const U=(D.users||[]
     <button class="btn" type="button" id="ccWhoNo" style="width:100%;margin-top:10px">Don't know</button><div class="err" id="ccErr"></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 function notMine(extra,msg){const c=cur,id=c.id,f={project:'',category:c.category,notes:c.notes,paysBill:false,answer:'Not mine',...extra};close();commit(id,f,msg)}
-function picker(id){const c=find(id);if(!c)return;cur={...c};const shared=D.shared.some(x=>x.id===id);
+function picker(id){const c=find(id);if(!c)return;cur={...c};
   $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
     <div class="lbl" style="margin-top:8px">Project</div>
     <div class="own"><input type="text" id="ccOwn" placeholder="Other project" autocomplete="off"><button class="btn pri" type="button" id="ccOwnGo">OK</button></div><div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
     <div class="err" id="ccErr"></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
-async function pick(project){const c=cur,id=c.id,shared=D.shared.some(x=>x.id===id),f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
+async function pick(project){const c=cur,id=c.id,f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
   close();commit(id,{...f,answer:'Confirm'},'Confirmed');askRc(id)}
 /* every answer shows instantly; saving happens in the background, one at a time */
 const Q=[];let qRun=false,qTimer=0;
@@ -303,32 +273,29 @@ async function runQ(){if(qRun)return;qRun=true;
 function safeRender(){if(sw.row||document.querySelector('.swr.hold')){setTimeout(safeRender,400);return}render()}
 function saveCache(){try{localStorage.setItem('cc_d',JSON.stringify(D))}catch(e){}}
 function collapse(row){row.style.height=row.offsetHeight+'px';requestAnimationFrame(()=>row.classList.add('gone'))}
-async function quick(id,answer,row){const c=find(id),shared=D.shared.some(x=>x.id===id);
-  if(shared&&answer==='Not mine'){collapse(row);skipped.add(id);setTimeout(render,220);toast('Hidden',()=>{skipped.delete(id);render()});return}
+async function quick(id,answer,row){const c=find(id);
   if(answer==='Confirm'&&!c.project&&c.suggest)c.project=c.suggest;
   if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccProj').insertAdjacentHTML('afterend','<div class="err" style="margin-top:6px">Pick a project</div>');$('#ccProj').focus()},180);return}
   collapse(row);const f={project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill};
   setTimeout(()=>{commit(id,{...f,answer},answer==='Confirm'?'Confirmed':'Not mine');if(answer==='Confirm')askRc(id)},200)}
-function find(id){return D.mine.find(c=>c.id===id)||D.shared.find(c=>c.id===id)}
-function open(id){cur={...find(id)};const c=cur,shared=D.shared.some(x=>x.id===id);
+function find(id){return D.mine.find(c=>c.id===id)}
+function open(id){cur={...find(id)};const c=cur;
   $('#ccPane').innerHTML=`<div class="grab"></div>
     <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div class="memo">Bank: ${esc(c.merchant)}</div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
     <label class="lbl pj" for="ccProj">Project</label><input class="pj" type="text" id="ccProj" list="ccPL" value="${esc(c.project||c.suggest||'')}" placeholder="Project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <input type="hidden" id="ccCat" value="${esc(c.category)}">
     <label class="lbl nt" for="ccNote">Note</label><input class="nt" type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Optional">
-    <input type="checkbox" id="ccBill" hidden${c.paysBill?' checked':''}>
     <div class="rc" id="ccRc">${rcInner(c)}</div>
     <div class="err" id="ccErr"></div>
     <div class="acts three"><button class="btn no" id="ccNo">✕ Not mine</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">!</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
     <div class="flagbox" id="ccFlagBox" hidden><b><span style="color:var(--bad)">!</span> What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
 function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;if(c.receiptUrl==='NONE')return `<div class="t"><b>No receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add</button>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add receipt</button>`}
-function close(){$('#ccSheet').classList.remove('on');cur=null;const v=$('#ccPane .vid');if(v){v.pause();v.remove()}hush()}
+function close(){$('#ccSheet').classList.remove('on');cur=null;}
 $('#ccSheet').addEventListener('click',e=>{if(e.target.id==='ccSheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
 $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;
   if(b.dataset.p!==undefined&&b.parentElement.id==='ccPlist'){await pick(b.dataset.p);return}
-  if(b.parentElement.id==='ccChips'){const on=!b.classList.contains('on');for(const x of b.parentElement.children)x.classList.remove('on');if(on){b.classList.add('on');$('#ccCat').value=b.textContent}else $('#ccCat').value='';return}
   if(b.id==='ccSnap'){$('#ccFile').click();return}
   if(b.id==='ccOwnGo'){const v=$('#ccOwn').value.trim();if(!v){$('#ccOwn').focus();return}await pick(v);return}
   if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
@@ -344,7 +311,7 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
     const id=cur.id,f={project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'};close();commit(id,f,'! Flagged');return}
   if(b.id==='ccNo'){whose(cur.id);return}
   if(b.id==='ccYes')await save('Confirm')});
-async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:$('#ccBill').checked,answer};
+async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:!!(cur&&cur.paysBill),answer};
   if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
   const id=cur.id;close();commit(id,f,answer==='Confirm'?'Confirmed':'Not mine');if(answer==='Confirm')askRc(id)}
 $('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur||ro())return;
