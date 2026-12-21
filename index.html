@@ -22,7 +22,7 @@ function ccRun(fn){var a=[].slice.call(arguments,1),body=JSON.stringify({fn:fn,a
   return go().catch(function(){return new Promise(function(r){setTimeout(r,800)}).then(go)})
     .then(function(r){if(!r.ok)throw new Error('Could not reach the server. Check your connection and try again.');return r.json()},function(){throw new Error('No connection. Check your internet and try again.')})
     .then(function(j){if(!j.ok)throw new Error(j.error);return j.data})}
-var API={getData:function(a){return ccRun('getData',ccAuth(),a||'')},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},receipt:function(id){return ccRun('receiptTicket',ccAuth(),id).then(ccRcLoad).catch(function(e){if(/own charges|No receipt/.test(e.message))throw e;return ccRun('getReceipt',ccAuth(),id)})},log:function(m){return ccRun('logErr',m)},
+var API={getData:function(a){return ccRun('getData',ccAuth(),a||'')},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},unrc:function(id){return ccRun('removeReceipt',ccAuth(),id)},receipt:function(id){return ccRun('receiptTicket',ccAuth(),id).then(ccRcLoad).catch(function(e){if(/own charges|No receipt/.test(e.message))throw e;return ccRun('getReceipt',ccAuth(),id)})},log:function(m){return ccRun('logErr',m)},
   startSignIn:function(w){return ccRun('startSignIn',w||CC_KEY)},verify:function(code,w){return ccRun('verifySignIn',w||CC_KEY,code).then(function(t){ccStore('cc_s',t);return true})}};
 function ccRcLoad(t){return new Promise(function(ok,no){var n='ccRc'+Date.now(),s=document.createElement('script'),tm;
   function done(){clearTimeout(tm);try{delete window[n]}catch(e){window[n]=undefined}s.remove()}
@@ -41,6 +41,7 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 #cc button,#cc input,#cc select,#cc textarea{font:inherit;color:inherit}
 #cc .hd{background:var(--sky);color:#10223a;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0}
 #cc .hd h1{font:600 24px/1.1 Outfit,Inter,sans-serif;margin:0}
+#cc .rdel{margin-left:14px;color:#b3261e}#cc .rdq{display:flex;gap:14px;margin-top:2px}#cc .rdq #ccRcDelYes{color:#b3261e;font-weight:700}
 #cc .memo{font-size:11.5px;line-height:1.3;color:var(--mute);word-break:break-word;margin:1px 0 2px;letter-spacing:.2px}
 #cc .hd p{margin:0 0 8px;min-height:0;font-size:14px;color:#1d3d5c}
 #cc #ccAs{width:auto;display:inline-block;font:inherit;font-size:14px;font-weight:600;padding:6px 10px;border-radius:10px;border:1px solid rgba(16,34,58,.2);background:#fff;color:#10223a;max-width:70%}
@@ -292,7 +293,7 @@ function open(id){cur={...find(id)};const c=cur;
     <div class="acts three"><button class="btn no" id="ccNo">✕ Not mine</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">!</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
     <div class="flagbox" id="ccFlagBox" hidden><b><span style="color:var(--bad)">!</span> What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
   $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
-function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;if(c.receiptUrl==='NONE')return `<div class="t"><b>No receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add</button>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add receipt</button>`}
+function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;if(c.receiptUrl==='NONE')return `<div class="t"><b>No receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add</button>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button><button type="button" class="link rdel" id="ccRcDel">Remove</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add receipt</button>`}
 function close(){$('#ccSheet').classList.remove('on');cur=null;}
 $('#ccSheet').addEventListener('click',e=>{if(e.target.id==='ccSheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
@@ -301,6 +302,10 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.id==='ccSnap'){$('#ccFile').click();return}
   if(b.id==='ccOwnGo'){const v=$('#ccOwn').value.trim();if(!v){$('#ccOwn').focus();return}await pick(v);return}
   if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
+  if(b.id==='ccRcDel'){if(ro())return;const t=b.closest('.t');t.innerHTML='<b>Remove this receipt?</b><span class="rdq"><button type="button" class="link" id="ccRcDelYes">Yes, remove</button><button type="button" class="link" id="ccRcDelNo">Cancel</button></span>';return}
+  if(b.id==='ccRcDelNo'){setRc(cur.id,cur.receiptUrl,cur.thumb);return}
+  if(b.id==='ccRcDelYes'){if(ro())return;const id=cur.id,c=find(id),old=[c.receiptUrl,c.thumb];setRc(id,'','');delete RC[id];saveCache();render();toast('Receipt removed');
+    API.unrc(id).catch(()=>{setRc(id,old[0],old[1]);saveCache();render();toast("Couldn't remove it. Try again.")});return}
   if(b.id==='ccClose'){close();return}
   if(b.id==='ccLater'){close();return}
   if(b.id==='ccNoRc'){if(ro()){close();return}const id=cur.id,c=find(id);close();if(c){c.receiptUrl='NONE';saveCache();render()}API.save(id,{project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:c.answer,noReceipt:true}).catch(()=>toast('Didn\'t save, check your connection'));toast('No receipt noted');return}
