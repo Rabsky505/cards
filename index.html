@@ -22,7 +22,7 @@ function ccRun(fn){var a=[].slice.call(arguments,1),body=JSON.stringify({fn:fn,a
   return go().catch(function(){return new Promise(function(r){setTimeout(r,800)}).then(go)})
     .then(function(r){if(!r.ok)throw new Error('Could not reach the server. Check your connection and try again.');return r.json()},function(){throw new Error('No connection. Check your internet and try again.')})
     .then(function(j){if(!j.ok)throw new Error(j.error);return j.data})}
-var API={getData:function(a){return ccRun('getData',ccAuth(),a||'')},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},unrc:function(id){return ccRun('removeReceipt',ccAuth(),id)},receipt:function(id){return ccRun('receiptTicket',ccAuth(),id).then(ccRcLoad).catch(function(e){if(/own charges|No receipt/.test(e.message))throw e;return ccRun('getReceipt',ccAuth(),id)})},log:function(m){return ccRun('logErr',m)},
+var API={getData:function(a){return ccRun('getData',ccAuth(),a||'')},save:function(id,f){return ccRun('saveCharge',ccAuth(),id,f)},upload:function(id,name,mime,b64){return ccRun('uploadReceipt',ccAuth(),id,name,mime,b64)},snap:function(f,name,mime,b64){return ccRun('addSnap',ccAuth(),f,name,mime,b64)},editSnap:function(id,f){return ccRun('saveSnap',ccAuth(),id,f)},linkSnap:function(sid,id){return ccRun('linkSnap',ccAuth(),sid,id)},unrc:function(id){return ccRun('removeReceipt',ccAuth(),id)},receipt:function(id){return ccRun('receiptTicket',ccAuth(),id).then(ccRcLoad).catch(function(e){if(/own charges|No receipt/.test(e.message))throw e;return ccRun('getReceipt',ccAuth(),id)})},log:function(m){return ccRun('logErr',m)},
   startSignIn:function(w){return ccRun('startSignIn',w||CC_KEY)},verify:function(code,w){return ccRun('verifySignIn',w||CC_KEY,code).then(function(t){ccStore('cc_s',t);return true})}};
 function ccRcLoad(t){return new Promise(function(ok,no){var n='ccRc'+Date.now(),s=document.createElement('script'),tm;
   function done(){clearTimeout(tm);try{delete window[n]}catch(e){window[n]=undefined}s.remove()}
@@ -158,12 +158,25 @@ if('serviceWorker' in navigator){var ccHad=!!navigator.serviceWorker.controller;
 #cc .tip button{min-height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;padding:0 14px;cursor:pointer}
 #cc .tip button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
 #cc .load{display:grid;place-items:center;flex:1;color:var(--mute)}
+#cc .bar{flex:none;display:flex;gap:10px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line)}
+#cc .bar .btn{min-height:54px;font-size:17px}#cc .bar #ccNew{flex:1}
+#cc .pane{touch-action:pan-y;overscroll-behavior:contain;transition:transform .2s ease-out}#cc .pane.drag{transition:none;animation:none}
+#cc .grabz{margin:-10px -18px 0;padding:12px 0 14px;cursor:grab;touch-action:none}#cc .grabz .grab{margin:0 auto}
+#cc .pjc{display:inline-block;margin-top:5px;background:#10223a;color:#fff;border-radius:8px;padding:3px 10px;font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cc .pjc.none{background:#ffe0c7;color:#7a2c00}
+#cc .pjb{display:grid;gap:8px}#cc .pjb button{min-height:50px;border:2px solid #c3d0dd;border-radius:12px;background:#fff;font-weight:600;cursor:pointer}#cc .pjb button.on{background:#10223a;border-color:#10223a;color:#fff}
+#cc .lnks{display:flex;justify-content:space-between;margin-top:8px}#cc .lnks button{min-height:46px;border:0;background:none;font-weight:600;color:#3d5068;padding:0 8px;cursor:pointer}#cc .lnks #ccNo{color:var(--bad)}
+#cc .tot{display:flex;align-items:center;gap:8px;border:2px solid #c3d0dd;border-radius:12px;padding:0 14px;background:#fff}#cc .tot.miss{border-color:var(--bad)}#cc .tot b{font:600 26px Outfit,sans-serif}#cc .tot input{border:0;outline:0;background:none;min-height:56px;padding:0;font:600 28px Outfit,sans-serif;width:100%}
+#cc .snh{display:flex;gap:14px;align-items:center}#cc .snh img,#cc .snh .pdf{width:72px;height:72px;object-fit:cover;border-radius:10px;background:#e6f3fb;display:grid;place-items:center;font-weight:700;flex:none}
+#cc .sec{font-size:13px;font-weight:600;color:var(--mute);margin:4px 2px 8px}
+#cc .use{margin-top:12px;display:grid;gap:8px}#cc .use button{display:flex;align-items:center;gap:12px;min-height:58px;border:2px solid var(--skyd);background:#e6f3fb;border-radius:12px;padding:6px 14px;font-weight:600;text-align:left;cursor:pointer}#cc .use img{width:42px;height:42px;object-fit:cover;border-radius:6px}
+#cc .toast{bottom:112px}
 @media (prefers-reduced-motion:reduce){#cc *{animation:none!important;transition:none!important}}
 </style>
 <div id="cc">
   <div class="hd"><h1>Card charges</h1><p id="ccWho">Loading…</p>
     <div class="tabs" role="tablist" id="ccTabs"><button role="tab" data-t="todo" aria-selected="true">To do</button><button role="tab" data-t="done" aria-selected="false">Done</button></div></div>
   <div class="list" id="ccList"><div class="load">Loading your charges…</div></div>
+  <div class="bar" id="ccBar" hidden><button class="btn pri" type="button" id="ccNew">📷 Snap a receipt</button><button class="btn" type="button" id="ccNewPaste">Paste</button></div>
   <div class="foot">Built by Chaim Breuer</div>
   <div class="viewer" id="ccViewer"></div>
   <div class="sheet" id="ccSheet" role="dialog" aria-modal="true" aria-label="Charge details"><div class="pane" id="ccPane"></div></div>
@@ -178,14 +191,14 @@ const money=n=>(n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumF
 const nice=d=>{const w=String(d||'').replace(/^(SQ|TST|SP|PP|PAYPAL|DD|IN|PY|EB|GOOGLE|FS)\s*\*\s*/i,'').replace(/[#*].*$/,'').replace(/\b\d{3,}\b.*$/,'').trim().toLowerCase().split(/\s+/).slice(0,3).join(' ');return w.replace(/\b\w/g,c=>c.toUpperCase())||String(d)};
 const day=d=>{const [y,m,dd]=String(d).split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
 let D={user:{},projects:[],mine:[],shared:[]},tab='todo',cur=null,busy=false;const skipped=new Set(),sw={};
-function toast(t,undo,label){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),undo?4500:2200)}
-async function load(){try{const nd=await API.getData(AS);for(const j of Q){const c=nd.mine.find(x=>x.id===j.id);if(c)Object.assign(c,j.f)}D=nd;saveCache();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;who();safeRender()}catch(e){const m=String(e.message||e);
+function toast(t,undo,label,stay){const e=$('#ccToast');e.innerHTML=esc(t)+(undo?`<button type="button">${esc(label||'Undo')}</button>`:'');if(undo)e.querySelector('button').onclick=()=>{e.classList.remove('on');undo()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),stay?60000:undo?4500:2200)}
+async function load(){try{const nd=await API.getData(AS);nd.snaps=nd.snaps||[];for(const x of nd.snaps)x.thumb=TH[x.id]||'';for(const x of (D.snaps||[]))if(x.up&&!nd.snaps.some(y=>y.id===x.id))nd.snaps.push(x);for(const j of Q){const c=nd.mine.find(x=>x.id===j.id);if(c)Object.assign(c,j.f)}D=nd;saveCache();for(const id in pend){const c=find(id);if(c){c.receiptUrl='pending';c.thumb=pend[id].thumb}}if($('#ccList').classList.contains('gate')){$('#ccList').outerHTML='<div class="list" id="ccList"></div>';bindList()}$('#ccTabs').hidden=false;who();safeRender()}catch(e){const m=String(e.message||e);
     if(/NEED_CODE:/.test(m))return gate(m.split('NEED_CODE:')[1].trim());
     if(/NO_LINK/.test(m))return gate('');
     if(/connection|internet/i.test(m)&&D.user&&D.user.name){toast('No connection. Showing your saved list.');return}
     $('#ccTabs').hidden=true;$('#ccWho').textContent='';
     const msg=m.replace(/^.*?(NO_LINK|LOCKED):\s*/,'');$('#ccList').innerHTML=`<div class="empty"><b>${/LOCKED/.test(m)?'Link locked':/NO_LINK/.test(m)?'Use your personal link':'Can\'t load'}</b>${esc(msg)}</div>`}}
-function gate(masked){$('#ccTabs').hidden=true;$('#ccWho').textContent='';
+function gate(masked){$('#ccBar').hidden=true;$('#ccTabs').hidden=true;$('#ccWho').textContent='';
   $('#ccList').outerHTML=`<div class="gate" id="ccList"><div class="lock">✓</div><h2>Sign in</h2><p id="ccGMsg">${masked?esc(masked):''}</p>
     <div id="ccG1">${masked?'':'<input id="ccEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Email" aria-label="Email">'}<button class="btn pri" id="ccSend">Send code</button></div>
     <div id="ccG2" hidden><input id="ccCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="6-digit code"><button class="btn pri" id="ccVerify">Continue</button><button class="link" id="ccResend">New code</button></div>
@@ -205,7 +218,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;t
 let peeked=(()=>{try{return localStorage.getItem('cc_swiped')==='1'}catch(e){return false}})();
 const todo=()=>D.mine.filter(c=>!c.answer),done=()=>D.mine.filter(c=>c.answer);
 function card(c){const st=c.answer==='Confirm'?'<span class="tag ok">Confirmed</span>':c.answer==='Not mine'?'<span class="tag no">Not mine</span>':c.answer==='Flag'?'<span class="tag fl"><b>!</b> '+esc(c.category||'Flagged')+'</span>':'';
-  const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}${(c.project||c.suggest)&&!c.answer?' · '+esc(c.project||c.suggest):''}</span>${st}${c.receiptUrl&&c.receiptUrl!=='NONE'?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
+  const btn=`<button class="ch" data-id="${esc(c.id)}"><span class="ic">${esc(nice(c.merchant).slice(0,1))}</span><span class="mid"><span class="m">${esc(nice(c.merchant))}</span><span class="s">${esc(day(c.date))}</span>${c.answer?st+(c.answer==='Confirm'&&c.project?' <span class="tag r">'+esc(c.project)+'</span>':''):`<span class="pjc${c.project||c.suggest?'':' none'}">${esc(c.project||c.suggest||'Pick project')}</span>`}${c.receiptUrl&&c.receiptUrl!=='NONE'?' <span class="tag r">📎</span>':''}</span><span class="amt">${money(c.amount)}</span></button>`;
   return c.answer?`<div style="margin-bottom:10px">${btn}</div>`:`<div class="swr${!peeked&&c===todo()[0]&&tab==='todo'?' peek':''}" data-id="${esc(c.id)}"><div class="bg ok">✓<small>Confirm</small></div><div class="bg no"><small>Not mine</small>✕</div>${btn}</div>`}
 let AS=(()=>{try{return localStorage.getItem('cc_as')||''}catch(e){return ''}})();
 function who(){const w=$('#ccWho');if(!D.admin){w.textContent='';return}
@@ -218,10 +231,11 @@ function render(){const t=$('#ccTabs').children;const n=todo().length;
   const msg={todo:['All done',''],done:['Nothing yet','']}[tab];
   const hint='';
   const tip=!STANDALONE&&instEvt?'<div class="tip" id="ccTip"><div class="row2"><button class="pri" type="button" data-tip="install">Install app</button></div></div>':'';
-  $('#ccList').innerHTML=tip+hint+(L.length?L.map(card).join(''):`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`)}
+  const W=tab==='done'?snaps():[];$('#ccBar').hidden=!!D.viewing;
+  $('#ccList').innerHTML=tip+hint+(W.length?`<div class="sec">Waiting for the charge</div>`+W.map(snapCard).join('')+(L.length?'<div class="sec" style="margin-top:16px">Done</div>':''):'')+(L.length||W.length?L.map(card).join(''):`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`)}
 $('#ccTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;render();$('#ccList').scrollTop=0});
 function bindList(){const el=$('#ccList');
-el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){instEvt=null;render()}});return}render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
+el.addEventListener('click',e=>{const tb=e.target.closest('[data-tip]');if(tb){if(tb.dataset.tip==='install'){instEvt.prompt();instEvt.userChoice.then(r=>{if(r.outcome==='accepted'){instEvt=null;render()}});return}render();return}if(sw.justSwiped){sw.justSwiped=false;return}const b=e.target.closest('.ch');if(b&&b.dataset.snap)openSnap(b.dataset.snap);else if(b)open(b.dataset.id)});
 /* swipe: right = confirm / mine, left = not mine */
 el.addEventListener('pointerdown',e=>{const row=e.target.closest('.swr');if(!row||busy||e.button>0||D.viewing)return;Object.assign(sw,{row,x:e.clientX,y:e.clientY,dx:0,mode:'',id:e.pointerId,w:row.offsetWidth});clearTimeout(sw.t);sw.t=setTimeout(()=>{if(sw.row!==row||sw.mode)return;sw.row=null;row.classList.add('hold');sw.justSwiped=true;setTimeout(()=>{sw.justSwiped=false;row.classList.remove('hold')},400);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}whose(row.dataset.id)},500)});
 el.addEventListener('contextmenu',e=>{if(e.target.closest('.swr'))e.preventDefault()});
@@ -241,25 +255,25 @@ function swEnd(e){clearTimeout(sw.t);if(!sw.row||e.pointerId!==sw.id)return;cons
 el.addEventListener('pointerup',swEnd);el.addEventListener('pointercancel',swEnd)}
 bindList();
 function askRc(id){const c=find(id);if(!c||c.receiptUrl)return;setTimeout(()=>{if($('#ccSheet').classList.contains('on'))return;cur={...c};
-  $('#ccPane').innerHTML=`<div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
+  $('#ccPane').innerHTML=`<div class="grabz"><div class="grab"></div></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
     <div class="lbl" style="margin-top:12px">Receipt?</div>
-    <div class="rcq"><button class="btn pri" type="button" id="ccSnap">📷 Attach now</button><button class="btn" type="button" id="ccLater">Later</button><button class="btn" type="button" id="ccNoRc">No receipt</button></div><div class="err" id="ccErr"></div>`;
-  $('#ccSheet').classList.add('on')},350)}
+    <div class="rcq"><button class="btn pri" type="button" id="ccSnap">📷 Attach now</button><button class="btn" type="button" id="ccPaste">Paste picture</button><button class="btn" type="button" id="ccLater">Later</button><button class="btn" type="button" id="ccNoRc">No receipt</button></div><div class="err" id="ccErr"></div>`;
+  show()},350)}
 function whose(id){const c=find(id);if(!c)return;cur={...c};const U=(D.users||[]);
-  $('#ccPane').innerHTML=`<div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
+  $('#ccPane').innerHTML=`<div class="grabz"><div class="grab"></div></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
     <div class="lbl" style="margin-top:12px">Whose is it?</div>
     <div class="plist" id="ccWho2">${U.map(u=>`<button type="button" data-to="${esc(u.email)}"><span>${esc(u.name)}</span><span>→</span></button>`).join('')}</div>
     <div class="own" style="margin-top:8px"><input type="text" id="ccWhoName" placeholder="Someone else" autocomplete="off"><button class="btn pri" type="button" id="ccWhoGo">OK</button></div>
     <button class="btn" type="button" id="ccWhoNo" style="width:100%;margin-top:10px">Don't know</button><div class="err" id="ccErr"></div>`;
-  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
+  $('#ccToast').classList.remove('on');show()}
 function notMine(extra,msg){const c=cur,id=c.id,f={project:'',category:c.category,notes:c.notes,paysBill:false,answer:'Not mine',...extra};close();commit(id,f,msg)}
 function picker(id){const c=find(id);if(!c)return;cur={...c};
-  $('#ccPane').innerHTML=`<div class="grab"></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
+  $('#ccPane').innerHTML=`<div class="grabz"><div class="grab"></div></div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:18px">${esc(nice(c.merchant))}</b><b style="font:600 22px Outfit,sans-serif">${money(c.amount)}</b></div>
     <div class="lbl" style="margin-top:8px">Project</div>
     <div class="own"><input type="text" id="ccOwn" placeholder="Other project" autocomplete="off"><button class="btn pri" type="button" id="ccOwnGo">OK</button></div><div class="plist" id="ccPlist">${D.projects.map(p=>`<button type="button" data-p="${esc(p)}"${p===c.project?' class="on"':''}><span>${esc(p)}</span>${p===c.project?'<span>✓</span>':''}</button>`).join('')}</div>
     <div class="err" id="ccErr"></div>`;
-  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
+  $('#ccToast').classList.remove('on');show()}
 async function pick(project){const c=cur,id=c.id,f={project,category:c.category,notes:c.notes,paysBill:c.paysBill};
   close();commit(id,{...f,answer:'Confirm'},'Confirmed');askRc(id)}
 /* every answer shows instantly; saving happens in the background, one at a time */
@@ -278,28 +292,103 @@ function saveCache(){try{localStorage.setItem('cc_d',JSON.stringify(D))}catch(e)
 function collapse(row){row.style.height=row.offsetHeight+'px';requestAnimationFrame(()=>row.classList.add('gone'))}
 async function quick(id,answer,row){const c=find(id);
   if(answer==='Confirm'&&!c.project&&c.suggest)c.project=c.suggest;
-  if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccProj').insertAdjacentHTML('afterend','<div class="err" style="margin-top:6px">Pick a project</div>');$('#ccProj').focus()},180);return}
+  if(answer==='Confirm'&&!c.project){setTimeout(()=>{render();open(id);$('#ccErr').textContent='Pick a project'},180);return}
   collapse(row);const f={project:c.project,category:c.category,notes:c.notes,paysBill:c.paysBill};
   setTimeout(()=>{commit(id,{...f,answer},answer==='Confirm'?'Confirmed':'Not mine');if(answer==='Confirm')askRc(id)},200)}
 function find(id){return D.mine.find(c=>c.id===id)}
-function open(id){cur={...find(id)};const c=cur;
-  $('#ccPane').innerHTML=`<div class="grab"></div>
-    <div class="big">${money(c.amount)}</div><div style="font-weight:600">${esc(nice(c.merchant))}</div><div class="memo">Bank: ${esc(c.merchant)}</div><div style="font-size:14px;color:var(--mute)">${esc(day(c.date))}</div>
-    <label class="lbl pj" for="ccProj">Project</label><input class="pj" type="text" id="ccProj" list="ccPL" value="${esc(c.project||c.suggest||'')}" placeholder="Project" autocomplete="off"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+const recent=()=>{const R=[...(D.snaps||[]).map(x=>[x.date,x.project]),...D.mine.filter(c=>c.answer==='Confirm').map(c=>[c.date,c.project])].filter(x=>x[1]).sort((a,b)=>String(b[0]).localeCompare(a[0])).map(x=>x[1]);return [...new Set(R)]};
+const picks=(first,n)=>[...new Set([first,...recent(),...D.projects].filter(Boolean))].slice(0,n);
+const pjBtns=(L,on)=>`<div class="pjb" id="ccPjb">${L.map(p=>`<button type="button" data-pj="${esc(p)}" aria-pressed="${p===on}"${p===on?' class="on"':''}>${esc(p)}</button>`).join('')}</div>`;
+// receipts snapped earlier that could be this charge (the total can differ, e.g. a tip)
+const dd=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+const near=(c,x)=>{const n=dd(c.date,x.date);return n>=-14&&n<=5};
+const usable=c=>c.answer||c.receiptUrl||c.amount<=0?[]:snaps().filter(x=>!x.up&&near(c,x)&&Math.abs(x.amount-c.amount)<=c.amount*.35).sort((a,b)=>Math.abs(a.amount-c.amount)-Math.abs(b.amount-c.amount)).slice(0,2);
+function open(id){cur={...find(id)};const c=cur,v=c.project||c.suggest||'',P=picks(v,3),U=usable(c);
+  $('#ccPane').innerHTML=`<div class="grabz"><div class="grab"></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><b style="font-size:20px">${esc(nice(c.merchant))}</b><div class="big">${money(c.amount)}</div></div><div class="memo">Bank: ${esc(c.merchant)}</div><div style="font-size:14px;color:var(--mute);margin-bottom:14px">${esc(day(c.date))}</div>
+    ${U.length?`<div class="use">${U.map(x=>`<button type="button" data-use="${esc(x.id)}">${x.thumb?`<img src="${esc(x.thumb)}" alt="">`:''}<span>Use my receipt<br>${money(x.amount)} · ${esc(x.project)}</span></button>`).join('')}</div><div class="lbl">Or pick the project</div>`:''}
+    <div class="pj">${pjBtns(P,v)}<input type="hidden" id="ccProj" value="${esc(v)}"><input type="text" id="ccPOther" list="ccPL" placeholder="Another project" aria-label="Another project" autocomplete="off" style="margin-top:8px"><datalist id="ccPL">${D.projects.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></div>
     <input type="hidden" id="ccCat" value="${esc(c.category)}">
-    <label class="lbl nt" for="ccNote">Note</label><input class="nt" type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Optional">
+    <input class="nt" type="text" id="ccNote" value="${esc(c.notes)}" placeholder="Note" aria-label="Note" style="margin-top:12px">
     <div class="rc" id="ccRc">${rcInner(c)}</div>
     <div class="err" id="ccErr"></div>
-    <div class="acts three"><button class="btn no" id="ccNo">✕ Not mine</button><button class="btn flag" id="ccFlag" aria-label="Flag a problem">!</button><button class="btn pri" id="ccYes">✓ Confirm</button></div>
-    <div class="flagbox" id="ccFlagBox" hidden><b><span style="color:var(--bad)">!</span> What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send flag</button></div>`;
-  $('#ccToast').classList.remove('on');$('#ccSheet').classList.add('on')}
-function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;if(c.receiptUrl==='NONE')return `<div class="t"><b>No receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add</button>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button><button type="button" class="link rdel" id="ccRcDel">Remove</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add receipt</button>`}
-function close(){$('#ccSheet').classList.remove('on');cur=null;}
+    <button class="btn pri" id="ccYes" style="width:100%;min-height:56px;font-size:18px;margin-top:6px">Confirm</button>
+    <div class="lnks"><button type="button" id="ccNo">Not mine</button><button type="button" id="ccFlag">Something's wrong</button></div>
+    <div class="flagbox" id="ccFlagBox" hidden><b>What's wrong?</b><div class="chips" id="ccFlagWhy">${['Fraud','Overcharged','Don\'t recognize','Other'].map(k=>`<button type="button">${k}</button>`).join('')}</div><input type="text" id="ccFlagNote" placeholder="Note (optional)"><button class="btn pri" id="ccFlagGo" style="width:100%;margin-top:10px;background:var(--bad);border-color:var(--bad)">Send</button></div>`;
+  $('#ccToast').classList.remove('on');show()}
+/* ---- receipts sent before the charge shows up ---- */
+const TH=(()=>{try{return JSON.parse(localStorage.getItem('cc_th')||'{}')}catch(e){return {}}})();
+const keepTh=(id,t)=>{if(t)TH[id]=t;else delete TH[id];const k=Object.keys(TH);for(const x of k.slice(0,Math.max(0,k.length-60)))delete TH[x];try{localStorage.setItem('cc_th',JSON.stringify(TH))}catch(e){}};
+const snaps=()=>[...(D.snaps||[])].sort((a,b)=>String(b.id).localeCompare(a.id));
+const snapCard=x=>`<div style="margin-bottom:10px"><button class="ch" data-snap="${esc(x.id)}">${x.thumb?`<img src="${esc(x.thumb)}" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none">`:'<span class="ic">📎</span>'}<span class="mid"><span class="m">${esc(x.project)}</span><span class="s">${esc(day(x.date))}</span>${x.up?'<span class="tag todo">Sending…</span>':''}</span><span class="amt">${money(x.amount)}</span></button></div>`;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let NEW=null; // the photo being sent, or the waiting receipt being changed
+function snapSheet(x){NEW=x;cur=null;$('#ccPane').innerHTML=`<div class="grabz"><div class="grab"></div></div>
+  <div class="snh">${x.thumb?`<img src="${esc(x.thumb)}" alt="Your receipt">`:'<div class="pdf">PDF</div>'}<label style="flex:1"><span class="lbl" style="margin:0 0 6px">Receipt total</span><span class="tot" id="ccTot"><b>$</b><input id="ccAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${x.amount?x.amount.toFixed(2):''}"></span></label></div>
+  <div class="lbl">Which project?</div>${pjBtns(picks(x.project,99),x.project)}
+  <div class="own" style="margin-top:8px"><input type="text" id="ccSOther" placeholder="Another project" aria-label="Another project" autocomplete="off"><button class="btn pri" type="button" id="ccSOtherGo">OK</button></div>
+  <div class="err" id="ccErr"></div>${x.id?`<div class="lnks"><button type="button" id="ccSView">View receipt</button><button type="button" id="ccSDel" style="color:var(--bad)">Remove</button></div>`:''}`;
+  $('#ccToast').classList.remove('on');show();if(!x.amount)setTimeout(()=>{const a=$('#ccAmt');if(a)a.focus()},60)}
+function openSnap(id){const x=snaps().find(y=>y.id===id);if(x&&!x.up)snapSheet({...x})}
+function amt(){return Math.round((parseFloat(($('#ccAmt').value||'').replace(/[^\d.]/g,''))||0)*100)/100}
+// the project is the last tap: that sends it, nothing to confirm
+function snapDone(project){const x=NEW,a=amt();if(!x)return;if(!(a>0)){x.want=project;for(const b of $('#ccPjb').children)b.classList.toggle('on',b.dataset.pj===project);$('#ccTot').classList.add('miss');$('#ccErr').textContent='Type the total';$('#ccAmt').focus();return}
+  if(ro())return;
+  if(x.id){const o=D.snaps.find(y=>y.id===x.id),old={amount:o.amount,project:o.project};Object.assign(o,{amount:a,project});close();render();saveCache();API.editSnap(x.id,{amount:a,project}).then(()=>toast('Saved')).catch(()=>{Object.assign(o,old);render();toast("Didn't save. Check your connection")});return}
+  // the charge is already on the list: put the receipt on it and confirm it
+  const M=todo().filter(c=>c.amount===a&&!c.receiptUrl&&near(c,{date:x.date}));
+  close();
+  if(M.length===1){const c=M[0];commit(c.id,{project,category:c.category,notes:c.notes,paysBill:c.paysBill,answer:'Confirm'});sendRc(c.id,x.name,x.mime,x.b64,x.thumb);toast('Matched to '+nice(c.merchant));return}
+  sendSnap({id:'s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),date:x.date,amount:a,project,thumb:x.thumb,up:true},x)}
+function sendSnap(n,x){D.snaps=[...(D.snaps||[]).filter(y=>y.id!==n.id),n];keepTh(n.id,n.thumb);render();toast('Sending…');
+  API.snap({id:n.id,date:n.date,amount:n.amount,project:n.project},x.name,x.mime,x.b64).then(()=>{const o=D.snaps.find(y=>y.id===n.id);if(o)delete o.up;n.up=false;saveCache();render();toast('Receipt saved',()=>dropSnap(n.id))})
+    .catch(()=>{D.snaps=D.snaps.filter(y=>y.id!==n.id);render();toast('Not sent',()=>sendSnap({...n,up:true},x),'Retry',1)})}
+function dropSnap(id){const o=D.snaps.find(y=>y.id===id);if(!o||ro())return;D.snaps=D.snaps.filter(y=>y.id!==id);render();saveCache();toast('Receipt removed');
+  API.editSnap(id,{remove:true}).then(()=>keepTh(id,'')).catch(()=>{D.snaps.push(o);render();toast("Couldn't remove it. Try again.")})}
+/* ---- the photo: camera, library, file, or paste ---- */
+async function readFile(file){let blob=file,thumb='';if(/^image\//.test(file.type)){const r=await shrink(file);blob=r.blob;thumb=r.thumb}else if(file.type!=='application/pdf')throw new Error('Use a photo or a PDF');
+  const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+  const nm=file.name||'receipt';return {name:nm.replace(/\.\w+$/,'')+(blob.type==='image/jpeg'?'.jpg':nm.match(/\.\w+$/)?.[0]||'.pdf'),mime:blob.type||file.type,b64,thumb}}
+let forNew=false;
+async function gotFile(file){if(!file||ro())return;const id=!forNew&&cur?cur.id:'';forNew=false;
+  try{const f=await readFile(file);if(!id){snapSheet({...f,date:today()});return}sendRc(id,f.name,f.mime,f.b64,f.thumb);if(!$('#ccRc'))close()}
+  catch(x){const e=$('#ccErr');if(id&&e)e.textContent=x.message||String(x);else toast(x.message||String(x))}}
+async function pasteBtn(isNew){if(ro())return;forNew=isNew;
+  try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read();
+    for(const it of items){const t=it.types.find(y=>/^image\//.test(y));if(t){const b=await it.getType(t);await gotFile(new File([b],'pasted.png',{type:t}));return}}
+    toast('No picture copied')}catch(e){toast('Copy a picture first, then tap Paste and allow it')}finally{forNew=false}}
+// keyboard paste (computer, or a keyboard's image paste)
+document.addEventListener('paste',e=>{const L=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\/|pdf$/.test(f.type));if(!L.length||!(D.user&&D.user.name)||$('#ccList').classList.contains('gate'))return;e.preventDefault();forNew=!cur;gotFile(L[0])});
+$('#ccNew').addEventListener('click',()=>{if(ro())return;forNew=true;$('#ccFile').click()});
+$('#ccNewPaste').addEventListener('click',()=>pasteBtn(true));
+/* ---- slide the window down to close it ---- */
+function show(){const p=$('#ccPane'),h=$('#ccSheet');p.classList.remove('drag','flagging');p.style.transform='';h.style.background='';p.scrollTop=0;h.classList.add('on')}
+{const p=$('#ccPane'),h=$('#ccSheet');let y0=0,x0=0,dy=0,t0=0,on=0; // on: 0 no, 1 maybe, 2 sliding
+ const start=(x,y,t)=>{on=p.scrollTop<=0||t.closest('.grabz')?1:0;x0=x;y0=y;dy=0;t0=Date.now()};
+ const move=(x,y,e)=>{if(!on)return;const d=y-y0;if(on===1){if(Math.abs(d)<7&&Math.abs(x-x0)<7)return;if(d<=0||Math.abs(x-x0)>d){on=0;return}on=2;p.classList.add('drag');if(document.activeElement&&p.contains(document.activeElement))document.activeElement.blur()}
+   if(e.cancelable)e.preventDefault();dy=Math.max(0,d);p.style.transform=`translateY(${dy}px)`;h.style.background=`rgba(16,34,58,${Math.max(.08,.45*(1-dy/p.offsetHeight))})`};
+ const end=()=>{if(on!==2){on=0;return}on=0;p.classList.remove('drag');const quickDown=dy>40&&dy/(Date.now()-t0)>.6;
+   if(dy>Math.min(130,p.offsetHeight*.3)||quickDown){p.style.transform='translateY(100%)';h.style.background='rgba(16,34,58,0)';const mark=p.firstChild;setTimeout(()=>{if(p.firstChild===mark)close();p.style.transform='';h.style.background=''},190)}else{p.style.transform='';h.style.background=''}};
+ p.addEventListener('touchstart',e=>{if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY,e.target);else on=0},{passive:true});
+ p.addEventListener('touchmove',e=>move(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});
+ p.addEventListener('touchend',end);p.addEventListener('touchcancel',end);
+ // a mouse on the handle works too
+ p.addEventListener('mousedown',e=>{if(!e.target.closest('.grabz'))return;e.preventDefault();start(e.clientX,e.clientY,e.target);const mv=v=>move(v.clientX,v.clientY,v),up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);end()};addEventListener('mousemove',mv);addEventListener('mouseup',up)})}
+function rcInner(c){if(c.receiptUrl==='pending')return `${c.thumb?`<img src="${esc(c.thumb)}" alt="">`:''}<div class="t"><b>Uploading…</b></div>`;if(c.receiptUrl==='NONE')return `<div class="t"><b>No receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add</button>`;return c.receiptUrl?`${c.thumb?`<button type="button" id="ccRcImg" class="rimg" aria-label="View receipt"><img src="${esc(c.thumb)}" alt=""></button>`:''}<div class="t"><button type="button" class="link" id="ccView">View receipt</button><button type="button" class="link rdel" id="ccRcDel">Remove</button></div><button class="btn cam" type="button" id="ccSnap">Replace</button>`:`<div class="t"><b>Receipt</b></div><button class="btn cam" type="button" id="ccSnap">📷 Add</button><button class="btn" type="button" id="ccPaste">Paste</button>`}
+function close(){$('#ccSheet').classList.remove('on');cur=null;NEW=null}
 $('#ccSheet').addEventListener('click',e=>{if(e.target.id==='ccSheet')close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(cur||NEW))close()});
 $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;
   if(b.dataset.p!==undefined&&b.parentElement.id==='ccPlist'){await pick(b.dataset.p);return}
-  if(b.id==='ccSnap'){$('#ccFile').click();return}
+  if(b.id==='ccSnap'){forNew=false;$('#ccFile').click();return}
+  if(b.id==='ccPaste'){await pasteBtn(false);return}
+  if(b.dataset.pj!==undefined){if(NEW){snapDone(b.dataset.pj);return}$('#ccProj').value=b.dataset.pj;$('#ccPOther').value='';$('#ccErr').textContent='';for(const x of $('#ccPjb').children){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)}return}
+  if(b.id==='ccSOtherGo'){const v=$('#ccSOther').value.trim();if(!v){$('#ccSOther').focus();return}snapDone(v);return}
+  if(b.id==='ccSView'){viewRc(NEW);return}
+  if(b.id==='ccSDel'){const id=NEW.id;close();dropSnap(id);return}
+  if(b.dataset.use){if(ro())return;const c=find(cur.id),x=snaps().find(y=>y.id===b.dataset.use);close();if(!c||!x)return;const was={project:c.project,answer:c.answer,receiptUrl:c.receiptUrl,thumb:c.thumb};
+    Object.assign(c,{project:x.project,answer:'Confirm',receiptUrl:'pending',thumb:x.thumb});D.snaps=D.snaps.filter(y=>y.id!==x.id);render();
+    API.linkSnap(x.id,c.id).then(url=>{c.receiptUrl=url;saveCache();render();toast('Confirmed')}).catch(e=>{Object.assign(c,was);D.snaps.push(x);render();toast(e.message||"Didn't save")});return}
   if(b.id==='ccOwnGo'){const v=$('#ccOwn').value.trim();if(!v){$('#ccOwn').focus();return}await pick(v);return}
   if(b.id==='ccView'||b.closest('#ccRcImg')){viewRc(cur);return}
   if(b.id==='ccRcDel'){if(ro())return;const t=b.closest('.t');t.innerHTML='<b>Remove this receipt?</b><span class="rdq"><button type="button" class="link" id="ccRcDelYes">Yes, remove</button><button type="button" class="link" id="ccRcDelNo">Cancel</button></span>';return}
@@ -318,15 +407,12 @@ $('#ccPane').addEventListener('click',async e=>{const b=e.target.closest('button
     const id=cur.id,f={project:$('#ccProj').value.trim(),category:why.textContent,notes:$('#ccFlagNote').value.trim(),paysBill:false,answer:'Flag'};close();commit(id,f,'! Flagged');return}
   if(b.id==='ccNo'){whose(cur.id);return}
   if(b.id==='ccYes')await save('Confirm')});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='ccAmt'){e.preventDefault();if(NEW&&NEW.want&&amt()>0)snapDone(NEW.want);else e.target.blur()}if(e.target.id==='ccSOther')$('#ccSOtherGo').click()});
+document.addEventListener('input',e=>{if(e.target.id==='ccPOther'){const v=e.target.value.trim();$('#ccProj').value=v;for(const x of $('#ccPjb').children)x.classList.toggle('on',x.dataset.pj===v)}if(e.target.id==='ccAmt'){$('#ccTot').classList.remove('miss');$('#ccErr').textContent=NEW&&NEW.want?'Now tap '+NEW.want:''}});
 async function save(answer){const f={project:$('#ccProj').value.trim(),category:$('#ccCat').value.trim(),notes:$('#ccNote').value.trim(),paysBill:!!(cur&&cur.paysBill),answer};
-  if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';$('#ccProj').focus();return}
+  if(answer==='Confirm'&&!f.project){$('#ccErr').textContent='Pick a project';return}
   const id=cur.id;close();commit(id,f,answer==='Confirm'?'Confirmed':'Not mine');if(answer==='Confirm')askRc(id)}
-$('#ccFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!cur||ro())return;
-  const id=cur.id,err=$('#ccErr');err.textContent='';
-  try{let blob=file,thumb='';if(file.type.startsWith('image/')){const r=await shrink(file);blob=r.blob;thumb=r.thumb}
-    const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});
-    const name=file.name.replace(/\.\w+$/,'')+(blob.type==='image/jpeg'?'.jpg':file.name.match(/\.\w+$/)?.[0]||'');
-    sendRc(id,name,blob.type||file.type,b64,thumb);if(!$('#ccRc'))close()}catch(x){err.textContent=x.message||String(x)}});
+$('#ccFile').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';gotFile(file)});
 const pend={};
 function setRc(id,url,thumb){const c=find(id);if(c){c.receiptUrl=url;c.thumb=thumb}if(cur&&cur.id===id){cur.receiptUrl=url;cur.thumb=thumb;if($('#ccRc'))$('#ccRc').innerHTML=rcInner(cur)}render()}
 function sendRc(id,name,mime,b64,thumb){pend[id]={thumb};setRc(id,'pending',thumb);
